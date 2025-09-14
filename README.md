@@ -1,0 +1,2 @@
+# QuanLyKhoNhahang
+HQTCSDL_CK
