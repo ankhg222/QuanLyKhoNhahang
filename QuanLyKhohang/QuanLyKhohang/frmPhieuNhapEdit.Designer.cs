@@ -47,7 +47,7 @@
             // txtMaPN
             // 
             this.txtMaPN.Location = new System.Drawing.Point(135, 43);
-            this.txtMaPN.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.txtMaPN.Margin = new System.Windows.Forms.Padding(4);
             this.txtMaPN.Name = "txtMaPN";
             this.txtMaPN.Size = new System.Drawing.Size(136, 28);
             this.txtMaPN.TabIndex = 0;
@@ -75,7 +75,7 @@
             // txtGhiChu
             // 
             this.txtGhiChu.Location = new System.Drawing.Point(135, 192);
-            this.txtGhiChu.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.txtGhiChu.Margin = new System.Windows.Forms.Padding(4);
             this.txtGhiChu.Multiline = true;
             this.txtGhiChu.Name = "txtGhiChu";
             this.txtGhiChu.Size = new System.Drawing.Size(136, 22);
@@ -86,7 +86,7 @@
             this.cboNCC.FormattingEnabled = true;
             this.cboNCC.Location = new System.Drawing.Point(436, 119);
             this.cboNCC.Name = "cboNCC";
-            this.cboNCC.Size = new System.Drawing.Size(200, 28);
+            this.cboNCC.Size = new System.Drawing.Size(202, 28);
             this.cboNCC.TabIndex = 4;
             // 
             // cboKho
@@ -119,18 +119,20 @@
             // 
             // dgvChiTiet
             // 
+            this.dgvChiTiet.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
             this.dgvChiTiet.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            this.dgvChiTiet.GridColor = System.Drawing.Color.White;
             this.dgvChiTiet.Location = new System.Drawing.Point(0, 231);
             this.dgvChiTiet.Name = "dgvChiTiet";
             this.dgvChiTiet.RowHeadersWidth = 51;
             this.dgvChiTiet.RowTemplate.Height = 24;
-            this.dgvChiTiet.Size = new System.Drawing.Size(647, 319);
+            this.dgvChiTiet.Size = new System.Drawing.Size(638, 331);
             this.dgvChiTiet.TabIndex = 8;
             this.dgvChiTiet.CellContentClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvChiTiet_CellContentClick);
             // 
             // btnLuu
             // 
-            this.btnLuu.Location = new System.Drawing.Point(374, 184);
+            this.btnLuu.Location = new System.Drawing.Point(376, 174);
             this.btnLuu.Name = "btnLuu";
             this.btnLuu.Size = new System.Drawing.Size(121, 41);
             this.btnLuu.TabIndex = 9;
@@ -140,7 +142,7 @@
             // 
             // btnHuy
             // 
-            this.btnHuy.Location = new System.Drawing.Point(535, 186);
+            this.btnHuy.Location = new System.Drawing.Point(537, 176);
             this.btnHuy.Name = "btnHuy";
             this.btnHuy.Size = new System.Drawing.Size(101, 39);
             this.btnHuy.TabIndex = 10;
@@ -152,7 +154,7 @@
             // 
             this.dtNgayNhap.Location = new System.Drawing.Point(436, 38);
             this.dtNgayNhap.Name = "dtNgayNhap";
-            this.dtNgayNhap.Size = new System.Drawing.Size(211, 28);
+            this.dtNgayNhap.Size = new System.Drawing.Size(202, 28);
             this.dtNgayNhap.TabIndex = 11;
             // 
             // label5
@@ -169,7 +171,7 @@
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(10F, 20F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(739, 562);
+            this.ClientSize = new System.Drawing.Size(644, 562);
             this.Controls.Add(this.label5);
             this.Controls.Add(this.dtNgayNhap);
             this.Controls.Add(this.btnHuy);
@@ -184,8 +186,10 @@
             this.Controls.Add(this.label1);
             this.Controls.Add(this.txtMaPN);
             this.Font = new System.Drawing.Font("Times New Roman", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.None;
+            this.Margin = new System.Windows.Forms.Padding(4);
             this.Name = "frmPhieuNhapEdit";
+            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "frmPhieuNhapEdit";
             this.Load += new System.EventHandler(this.frmPhieuNhapEdit_Load);
             ((System.ComponentModel.ISupportInitialize)(this.dgvChiTiet)).EndInit();

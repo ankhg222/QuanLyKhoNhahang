@@ -81,7 +81,7 @@ namespace QuanLyKhohang
 
         private void btnThongKe_Click(object sender, EventArgs e)
         {
-
+            OpenChildForm(new frmThongKe());
         }
 
         private void pictureBox1_Click(object sender, EventArgs e)

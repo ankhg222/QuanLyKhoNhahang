@@ -60,7 +60,7 @@
             this.txtTenNCC.Location = new System.Drawing.Point(195, 84);
             this.txtTenNCC.Margin = new System.Windows.Forms.Padding(5);
             this.txtTenNCC.Name = "txtTenNCC";
-            this.txtTenNCC.Size = new System.Drawing.Size(222, 28);
+            this.txtTenNCC.Size = new System.Drawing.Size(217, 28);
             this.txtTenNCC.TabIndex = 23;
             // 
             // txtMaNCC
@@ -196,7 +196,7 @@
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(10F, 20F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(472, 426);
+            this.ClientSize = new System.Drawing.Size(458, 426);
             this.Controls.Add(this.txtEmail);
             this.Controls.Add(this.label6);
             this.Controls.Add(this.txtDienThoai);
@@ -212,8 +212,10 @@
             this.Controls.Add(this.label2);
             this.Controls.Add(this.label1);
             this.Font = new System.Drawing.Font("Times New Roman", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.None;
+            this.Margin = new System.Windows.Forms.Padding(4);
             this.Name = "frmNCCEdit";
+            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "frmNCCEdit";
             this.ResumeLayout(false);
             this.PerformLayout();

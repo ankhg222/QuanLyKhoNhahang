@@ -61,7 +61,7 @@
             this.pnlSide.Location = new System.Drawing.Point(0, 0);
             this.pnlSide.Margin = new System.Windows.Forms.Padding(11, 12, 11, 12);
             this.pnlSide.Name = "pnlSide";
-            this.pnlSide.Size = new System.Drawing.Size(297, 838);
+            this.pnlSide.Size = new System.Drawing.Size(297, 784);
             this.pnlSide.TabIndex = 8;
             this.pnlSide.Paint += new System.Windows.Forms.PaintEventHandler(this.pnlSide_Paint);
             // 
@@ -229,7 +229,7 @@
             this.panel1.Location = new System.Drawing.Point(296, 190);
             this.panel1.Margin = new System.Windows.Forms.Padding(4);
             this.panel1.Name = "panel1";
-            this.panel1.Size = new System.Drawing.Size(974, 641);
+            this.panel1.Size = new System.Drawing.Size(974, 587);
             this.panel1.TabIndex = 1;
             this.panel1.Paint += new System.Windows.Forms.PaintEventHandler(this.panel1_Paint);
             // 
@@ -270,7 +270,7 @@
             this.pnlGiaoDienChin.Location = new System.Drawing.Point(0, 0);
             this.pnlGiaoDienChin.Margin = new System.Windows.Forms.Padding(4);
             this.pnlGiaoDienChin.Name = "pnlGiaoDienChin";
-            this.pnlGiaoDienChin.Size = new System.Drawing.Size(1273, 838);
+            this.pnlGiaoDienChin.Size = new System.Drawing.Size(1273, 784);
             this.pnlGiaoDienChin.TabIndex = 10;
             this.pnlGiaoDienChin.Paint += new System.Windows.Forms.PaintEventHandler(this.pnlGiaoDienChin_Paint);
             // 
@@ -279,7 +279,7 @@
             this.AutoScaleDimensions = new System.Drawing.SizeF(10F, 20F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.AutoSize = true;
-            this.ClientSize = new System.Drawing.Size(1273, 838);
+            this.ClientSize = new System.Drawing.Size(1273, 784);
             this.Controls.Add(this.pnlSide);
             this.Controls.Add(this.pnlGiaoDienChin);
             this.Font = new System.Drawing.Font("Times New Roman", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));

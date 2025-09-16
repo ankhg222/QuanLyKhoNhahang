@@ -127,11 +127,11 @@
             this.dgvKho.BackgroundColor = System.Drawing.Color.White;
             this.dgvKho.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             this.dgvKho.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.dgvKho.Location = new System.Drawing.Point(0, 87);
+            this.dgvKho.Location = new System.Drawing.Point(0, 124);
             this.dgvKho.Name = "dgvKho";
             this.dgvKho.RowHeadersWidth = 51;
             this.dgvKho.RowTemplate.Height = 24;
-            this.dgvKho.Size = new System.Drawing.Size(974, 554);
+            this.dgvKho.Size = new System.Drawing.Size(974, 517);
             this.dgvKho.TabIndex = 7;
             // 
             // frmKho

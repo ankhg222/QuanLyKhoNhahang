@@ -282,6 +282,18 @@ BEGIN
     WHERE TenNhom LIKE '%' + @Keyword + '%';
 END;
 GO
+CREATE OR ALTER FUNCTION dbo.fn_NhomHang_Exists(@MaNhom NVARCHAR(50))
+RETURNS BIT
+AS
+BEGIN
+    DECLARE @result BIT = 0;
+
+    IF EXISTS(SELECT 1 FROM NhomHang WHERE MaNhom = @MaNhom)
+        SET @result = 1;
+
+    RETURN @result;
+END
+GO
 -- 4. Nhà cung cấp
 CREATE TABLE NhaCungCap(
   NCCId INT IDENTITY PRIMARY KEY,
@@ -778,13 +790,6 @@ BEGIN
         SET TongChi = (SELECT SUM(SoLuong*DonGia) FROM PhieuNhapCT WHERE PNId=@NewPNId)
         WHERE PNId=@NewPNId;
 
-        -- Cập nhật tồn kho
-        MERGE TonKho AS t
-        USING (SELECT @KhoId AS KhoId, HangId, SoLuong FROM @ChiTiet) AS s
-        ON t.KhoId=s.KhoId AND t.HangId=s.HangId
-        WHEN MATCHED THEN UPDATE SET t.SoLuong = t.SoLuong + s.SoLuong
-        WHEN NOT MATCHED THEN INSERT (KhoId, HangId, SoLuong) VALUES(s.KhoId, s.HangId, s.SoLuong);
-
         COMMIT;
     END TRY
     BEGIN CATCH
@@ -1109,188 +1114,204 @@ END
 GO
 
 
--- Tồn kho tại thời điểm hiện tại
-CREATE FUNCTION dbo.fn_TonKho(@KhoId INT, @HangId INT)
-RETURNS DECIMAL(18,3)
-AS
-BEGIN
-  RETURN (SELECT ISNULL(SoLuong,0) FROM TonKho WITH (UPDLOCK, HOLDLOCK)
-          WHERE KhoId=@KhoId AND HangId=@HangId);
-END;
-
--- Nhập: cộng tồn, cập nhật giá vốn gần nhất
-CREATE TRIGGER trg_PNCT_AUD ON PhieuNhapCT
-AFTER INSERT, UPDATE, DELETE
+Drop PROCEDURE sp_BCTongHopNhapXuat;
+/* ====== A. Tổng hợp Nhập – Xuất theo khoảng ngày (optional theo Kho) ====== */
+CREATE OR ALTER PROCEDURE sp_BCTongHopNhapXuat
+  @TuNgay  date,
+  @DenNgay date,
+  @KhoId   int = NULL
 AS
 BEGIN
   SET NOCOUNT ON;
+  SET XACT_ABORT ON;
 
-  ;WITH Rows AS(
-    SELECT i.PNId, i.HangId, (i.SoLuong) AS DeltaSL
+  BEGIN TRY
+    BEGIN TRAN;
+
+    DECLARE @d2 date = DATEADD(day,1,@DenNgay);
+
+    DECLARE @TongNhap  decimal(18,2) = ISNULL((
+      SELECT SUM(TongChi)
+      FROM PhieuNhap
+      WHERE NgayNhap>=@TuNgay AND NgayNhap<@d2
+        AND (@KhoId IS NULL OR KhoId=@KhoId)
+    ),0);
+
+    DECLARE @TongXuat  decimal(18,2) = ISNULL((
+      SELECT SUM(TongThu)
+      FROM PhieuXuat
+      WHERE NgayXuat>=@TuNgay AND NgayXuat<@d2
+        AND (@KhoId IS NULL OR KhoId=@KhoId)
+    ),0);
+
+    -- Tổng hợp chung
+    SELECT
+      TongNhap    = @TongNhap,
+      TongXuat    = @TongXuat,
+      SoPhieuNhap = (SELECT COUNT(*) FROM PhieuNhap WHERE NgayNhap>=@TuNgay AND NgayNhap<@d2 AND (@KhoId IS NULL OR KhoId=@KhoId)),
+      SoPhieuXuat = (SELECT COUNT(*) FROM PhieuXuat WHERE NgayXuat>=@TuNgay AND NgayXuat<@d2 AND (@KhoId IS NULL OR KhoId=@KhoId));
+
+    -- Chi tiết theo ngày
+    WITH d AS (
+      SELECT Ngay = NgayNhap FROM PhieuNhap WHERE NgayNhap>=@TuNgay AND NgayNhap<@d2 AND (@KhoId IS NULL OR KhoId=@KhoId)
+      UNION
+      SELECT Ngay = NgayXuat FROM PhieuXuat WHERE NgayXuat>=@TuNgay AND NgayXuat<@d2 AND (@KhoId IS NULL OR KhoId=@KhoId)
+    )
+    SELECT
+      Ngay,
+      TongNhap = ISNULL((SELECT SUM(TongChi) FROM PhieuNhap WHERE NgayNhap = d.Ngay AND (@KhoId IS NULL OR KhoId=@KhoId)),0),
+      TongXuat = ISNULL((SELECT SUM(TongThu) FROM PhieuXuat WHERE NgayXuat = d.Ngay AND (@KhoId IS NULL OR KhoId=@KhoId)),0)
+    FROM d
+    ORDER BY Ngay;
+
+    COMMIT;
+  END TRY
+  BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK;
+    THROW;
+  END CATCH
+END
+GO
+Drop PROCEDURE sp_BCTopXuat ;
+/* ====== B. Top bán theo Số lượng ====== */
+CREATE OR ALTER PROCEDURE sp_BCTopXuat
+  @TuNgay  date,
+  @DenNgay date,
+  @Top     int  = 10,
+  @KhoId   int  = NULL
+AS
+BEGIN
+  SET NOCOUNT ON;
+  SET XACT_ABORT ON;
+
+  BEGIN TRY
+    BEGIN TRAN;
+
+    DECLARE @d2 date = DATEADD(day,1,@DenNgay);
+
+    WITH R AS
+    (
+      SELECT ct.HangId,
+             SL       = SUM(ct.SoLuong),
+             DoanhThu = SUM(ct.SoLuong*ct.DonGia)
+      FROM PhieuXuat px
+      JOIN PhieuXuatCT ct ON ct.PXId = px.PXId
+      WHERE px.NgayXuat>=@TuNgay AND px.NgayXuat<@d2
+        AND (@KhoId IS NULL OR px.KhoId=@KhoId)
+      GROUP BY ct.HangId
+    )
+    SELECT TOP (@Top) h.HangId, h.TenHang, R.SL, R.DoanhThu
+    FROM R JOIN HangHoa h ON h.HangId = R.HangId
+    ORDER BY R.SL DESC;  -- 🔹 sắp theo số lượng thay vì doanh thu
+
+    COMMIT;
+  END TRY
+  BEGIN CATCH
+    IF @@TRANCOUNT>0 ROLLBACK;
+    THROW;
+  END CATCH
+END
+GO 
+USE QuanLyKhoNhaHang;
+GO
+
+DROP TRIGGER IF EXISTS trg_PhieuNhapCT_All;
+DROP TRIGGER IF EXISTS trg_PhieuXuatCT_All;
+DROP TRIGGER IF EXISTS trg_PhieuNhapCT_Insert;
+DROP TRIGGER IF EXISTS trg_PhieuXuatCT_Insert;
+
+CREATE OR ALTER TRIGGER trg_PhieuNhapCT_Insert
+ON PhieuNhapCT
+AFTER INSERT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    -- Nếu hàng đã có trong tồn kho → cộng thêm
+    UPDATE tk
+    SET tk.SoLuong = tk.SoLuong + i.SoLuong
+    FROM TonKho tk
+    JOIN inserted i ON tk.HangId = i.HangId
+    JOIN PhieuNhap pn ON pn.PNId = i.PNId AND tk.KhoId = pn.KhoId;
+
+    -- Nếu chưa có trong tồn kho → thêm mới
+    INSERT INTO TonKho(KhoId, HangId, SoLuong)
+    SELECT pn.KhoId, i.HangId, i.SoLuong
     FROM inserted i
-    UNION ALL
-    SELECT d.PNId, d.HangId, (-d.SoLuong)
-    FROM deleted d
-  )
-  , Agg AS(
-    SELECT r.PNId, r.HangId, SUM(r.DeltaSL) AS SL
-    FROM Rows r GROUP BY r.PNId, r.HangId
-  )
-  UPDATE tk SET tk.SoLuong = ISNULL(tk.SoLuong,0) + a.SL
-  FROM Agg a
-  JOIN PhieuNhap pn ON pn.PNId=a.PNId
-  LEFT JOIN TonKho tk ON tk.KhoId=pn.KhoId AND tk.HangId=a.HangId;
-
-  -- tạo TonKho nếu chưa có
-  INSERT INTO TonKho(KhoId, HangId, SoLuong)
-  SELECT pn.KhoId, a.HangId, a.SL
-  FROM Agg a JOIN PhieuNhap pn ON pn.PNId=a.PNId
-  LEFT JOIN TonKho tk ON tk.KhoId=pn.KhoId AND tk.HangId=a.HangId
-  WHERE tk.KhoId IS NULL;
-
-  -- cập nhật giá vốn gần nhất từ dòng nhập mới
-  UPDATE h SET h.DonGiaNhap = x.DonGia
-  FROM HangHoa h
-  JOIN inserted i ON i.HangId=h.HangId;
-  
-  -- cập nhật tổng chi phiếu
-  UPDATE pn SET TongChi = q.Tong
-  FROM PhieuNhap pn
-  JOIN (
-    SELECT PNId, SUM(ThanhTien) AS Tong
-    FROM PhieuNhapCT GROUP BY PNId
-  ) q ON q.PNId=pn.PNId;
-END;
+    JOIN PhieuNhap pn ON pn.PNId = i.PNId
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM TonKho tk
+        WHERE tk.KhoId = pn.KhoId AND tk.HangId = i.HangId
+    );
+END
 GO
 
--- Xuất: trừ tồn, chặn âm
-CREATE TRIGGER trg_PXCT_AUD ON PhieuXuatCT
-AFTER INSERT, UPDATE, DELETE
+CREATE OR ALTER TRIGGER trg_PhieuXuatCT_Insert
+ON PhieuXuatCT
+AFTER INSERT
 AS
 BEGIN
-  SET NOCOUNT ON;
+    SET NOCOUNT ON;
 
-  ;WITH Rows AS(
-    SELECT i.PXId, i.HangId, (-i.SoLuong) AS DeltaSL FROM inserted i
-    UNION ALL
-    SELECT d.PXId, d.HangId, ( d.SoLuong) AS DeltaSL FROM deleted d
-  )
-  , Agg AS(
-    SELECT PXId, HangId, SUM(DeltaSL) AS SL FROM Rows GROUP BY PXId, HangId
-  )
-  -- kiểm tra tồn
-  IF EXISTS(
-    SELECT 1
-    FROM Agg a
-    JOIN PhieuXuat px ON px.PXId=a.PXId
-    JOIN TonKho tk ON tk.KhoId=px.KhoId AND tk.HangId=a.HangId
-    WHERE tk.SoLuong + a.SL < 0
-  )
-  BEGIN
-    RAISERROR(N'Tồn kho không đủ',16,1);
-    ROLLBACK TRANSACTION;
-    RETURN;
-  END;
+    -- Chặn nếu số lượng xuất vượt tồn kho
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        JOIN PhieuXuat px ON px.PXId = i.PXId
+        JOIN TonKho tk ON tk.KhoId = px.KhoId AND tk.HangId = i.HangId
+        WHERE i.SoLuong > tk.SoLuong
+    )
+    BEGIN
+        RAISERROR(N'Số lượng xuất lớn hơn tồn kho!',16,1);
+        ROLLBACK TRAN;
+        RETURN;
+    END
 
-  -- cập nhật tồn
-  UPDATE tk SET tk.SoLuong = tk.SoLuong + a.SL
-  FROM Agg a
-  JOIN PhieuXuat px ON px.PXId=a.PXId
-  JOIN TonKho tk ON tk.KhoId=px.KhoId AND tk.HangId=a.HangId;
-
-  -- cập nhật tổng thu phiếu
-  UPDATE px SET TongThu = q.Tong
-  FROM PhieuXuat px
-  JOIN (
-    SELECT PXId, SUM(ThanhTien) AS Tong
-    FROM PhieuXuatCT GROUP BY PXId
-  ) q ON q.PXId=px.PXId;
-END;
+    -- Giảm tồn kho khi xuất
+    UPDATE tk
+    SET tk.SoLuong = tk.SoLuong - i.SoLuong
+    FROM TonKho tk
+    JOIN inserted i ON tk.HangId = i.HangId
+    JOIN PhieuXuat px ON px.PXId = i.PXId AND tk.KhoId = px.KhoId;
+END
 GO
 
 
-
-
--- Tạo phiếu xuất (kiểm tồn bằng trigger)
-CREATE PROCEDURE sp_PhieuXuat_Create
-  @MaPX NVARCHAR(32),
-  @NgayXuat DATE,
-  @KhoId INT,
-  @NVLayHangId INT = NULL,
-  @GhiChu NVARCHAR(512)=NULL,
-  @CreatedBy INT=NULL,
-  @Lines tvp_XuatCT READONLY
+/* ====== C. Tồn kho hiện tại (sl) ====== */
+CREATE OR ALTER PROCEDURE sp_BCTonKho
+  @KhoId int = NULL
 AS
 BEGIN
-  SET XACT_ABORT ON; BEGIN TRAN;
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
 
-  INSERT INTO PhieuXuat(MaPX, NgayXuat, KhoId, NVLayHangId, GhiChu, CreatedBy)
-  VALUES(@MaPX, @NgayXuat, @KhoId, @NVLayHangId, @GhiChu, @CreatedBy);
+    BEGIN TRY
+        BEGIN TRAN;
 
-  DECLARE @PXId INT = SCOPE_IDENTITY();
+        SELECT k.TenKho, h.HangId, h.TenHang,
+               tk.SoLuong,
+               TongTienNhap = ISNULL((SELECT SUM(ct.SoLuong*ct.DonGia)
+                                      FROM PhieuNhapCT ct
+                                      JOIN PhieuNhap pn ON pn.PNId=ct.PNId
+                                      WHERE ct.HangId=h.HangId
+                                        AND (@KhoId IS NULL OR pn.KhoId=@KhoId)),0),
+               TongTienXuat = ISNULL((SELECT SUM(ct.SoLuong*ct.DonGia)
+                                      FROM PhieuXuatCT ct
+                                      JOIN PhieuXuat px ON px.PXId=ct.PXId
+                                      WHERE ct.HangId=h.HangId
+                                        AND (@KhoId IS NULL OR px.KhoId=@KhoId)),0)
+        FROM TonKho tk
+        JOIN Kho k ON k.KhoId = tk.KhoId
+        JOIN HangHoa h ON h.HangId = tk.HangId
+        WHERE (@KhoId IS NULL OR tk.KhoId=@KhoId)
+        ORDER BY k.TenKho, h.TenHang;
 
-  INSERT INTO PhieuXuatCT(PXId, HangId, SoLuong, DonGia)
-  SELECT @PXId, HangId, SoLuong, DonGia FROM @Lines;
-
-  COMMIT;
-END;
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT>0 ROLLBACK;
+        THROW;
+    END CATCH
+END
 GO
--- 6.1 Tổng nhập/xuất theo ngày
-CREATE PROCEDURE sp_TK_TongHop
-  @From DATE, @To DATE
-AS
-BEGIN
-  SELECT 'Nhap' AS Loai, Ngay=NgayNhap, Tong=SUM(TongChi)
-  FROM PhieuNhap WHERE NgayNhap BETWEEN @From AND @To
-  GROUP BY NgayNhap
-  UNION ALL
-  SELECT 'Xuat', Ngay=NgayXuat, SUM(TongThu)
-  FROM PhieuXuat WHERE NgayXuat BETWEEN @From AND @To
-  GROUP BY NgayXuat;
-END;
-GO
-
--- 6.2 Top hàng xuất nhiều nhất
-CREATE PROCEDURE sp_TK_TopXuat
-  @From DATE, @To DATE, @Top INT=10
-AS
-BEGIN
-  SELECT TOP(@Top) h.HangId, h.TenHang, SUM(ct.SoLuong) AS TongSL, SUM(ct.ThanhTien) AS DoanhThu
-  FROM PhieuXuat px
-  JOIN PhieuXuatCT ct ON ct.PXId=px.PXId
-  JOIN HangHoa h ON h.HangId=ct.HangId
-  WHERE px.NgayXuat BETWEEN @From AND @To
-  GROUP BY h.HangId, h.TenHang
-  ORDER BY TongSL DESC;
-END;
-GO
-
--- 6.3 Chi tiêu theo nhà cung cấp
-CREATE PROCEDURE sp_TK_ChiTheoNCC
-  @From DATE, @To DATE
-AS
-BEGIN
-  SELECT ncc.NCCId, ncc.TenNCC, SUM(pn.TongChi) AS TongChi
-  FROM PhieuNhap pn JOIN NhaCungCap ncc ON ncc.NCCId=pn.NCCId
-  WHERE pn.NgayNhap BETWEEN @From AND @To
-  GROUP BY ncc.NCCId, ncc.TenNCC
-  ORDER BY TongChi DESC;
-END;
-GO
-
--- 6.4 Giá trị tồn kho theo kho
-CREATE PROCEDURE sp_TK_GiaTriTonKho
-AS
-BEGIN
-  SELECT k.KhoId, k.TenKho,
-         SUM(tk.SoLuong * ISNULL(h.DonGiaNhap,0)) AS GiaTriVon
-  FROM TonKho tk
-  JOIN Kho k ON k.KhoId=tk.KhoId
-  JOIN HangHoa h ON h.HangId=tk.HangId
-  GROUP BY k.KhoId, k.TenKho
-  ORDER BY GiaTriVon DESC;
-END;
-GO
-SELECT * FROM sys.objects WHERE name = 'NhanVienLayHang';
-SELECT DB_NAME();
-EXEC sp_ThemNhanVien 'NV02', 'Nguyen Van B', N'Nghỉ', '0987654321';

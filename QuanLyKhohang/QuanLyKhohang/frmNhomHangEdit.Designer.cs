@@ -42,7 +42,7 @@
             // 
             this.txtTenNhom.Font = new System.Drawing.Font("Times New Roman", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.txtTenNhom.Location = new System.Drawing.Point(192, 115);
-            this.txtTenNhom.Margin = new System.Windows.Forms.Padding(5, 5, 5, 5);
+            this.txtTenNhom.Margin = new System.Windows.Forms.Padding(5);
             this.txtTenNhom.Name = "txtTenNhom";
             this.txtTenNhom.Size = new System.Drawing.Size(222, 28);
             this.txtTenNhom.TabIndex = 15;
@@ -51,7 +51,7 @@
             // 
             this.txtMaNhom.Font = new System.Drawing.Font("Times New Roman", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.txtMaNhom.Location = new System.Drawing.Point(198, 39);
-            this.txtMaNhom.Margin = new System.Windows.Forms.Padding(5, 5, 5, 5);
+            this.txtMaNhom.Margin = new System.Windows.Forms.Padding(5);
             this.txtMaNhom.Name = "txtMaNhom";
             this.txtMaNhom.Size = new System.Drawing.Size(216, 28);
             this.txtMaNhom.TabIndex = 14;
@@ -60,7 +60,7 @@
             // 
             this.btnHuy.Font = new System.Drawing.Font("Times New Roman", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btnHuy.Location = new System.Drawing.Point(289, 285);
-            this.btnHuy.Margin = new System.Windows.Forms.Padding(5, 5, 5, 5);
+            this.btnHuy.Margin = new System.Windows.Forms.Padding(5);
             this.btnHuy.Name = "btnHuy";
             this.btnHuy.Size = new System.Drawing.Size(126, 36);
             this.btnHuy.TabIndex = 13;
@@ -72,7 +72,7 @@
             // 
             this.btnLuu.Font = new System.Drawing.Font("Times New Roman", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btnLuu.Location = new System.Drawing.Point(40, 285);
-            this.btnLuu.Margin = new System.Windows.Forms.Padding(5, 5, 5, 5);
+            this.btnLuu.Margin = new System.Windows.Forms.Padding(5);
             this.btnLuu.Name = "btnLuu";
             this.btnLuu.Size = new System.Drawing.Size(138, 36);
             this.btnLuu.TabIndex = 12;
@@ -137,8 +137,9 @@
             this.Controls.Add(this.label2);
             this.Controls.Add(this.label1);
             this.Font = new System.Drawing.Font("Times New Roman", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.Margin = new System.Windows.Forms.Padding(4);
             this.Name = "frmNhomHangEdit";
+            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "frmNhomHangEdit";
             this.Load += new System.EventHandler(this.frmNhomHangEdit_Load);
             this.ResumeLayout(false);

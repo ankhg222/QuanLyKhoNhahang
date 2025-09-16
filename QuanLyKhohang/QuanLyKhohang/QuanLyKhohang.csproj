@@ -144,6 +144,12 @@
     <Compile Include="frmPhieuXuatEdit.Designer.cs">
       <DependentUpon>frmPhieuXuatEdit.cs</DependentUpon>
     </Compile>
+    <Compile Include="frmThongKe.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmThongKe.Designer.cs">
+      <DependentUpon>frmThongKe.cs</DependentUpon>
+    </Compile>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Form1.resx">
@@ -193,6 +199,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="frmPhieuXuatEdit.resx">
       <DependentUpon>frmPhieuXuatEdit.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmThongKe.resx">
+      <DependentUpon>frmThongKe.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
