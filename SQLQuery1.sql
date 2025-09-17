@@ -816,14 +816,6 @@ BEGIN
         UPDATE PhieuNhap
         SET NgayNhap=@NgayNhap, KhoId=@KhoId, NCCId=@NCCId, GhiChu=@GhiChu
         WHERE PNId=@PNId;
-
-        -- Trả tồn kho về trước khi xóa chi tiết cũ
-        UPDATE t
-        SET t.SoLuong = t.SoLuong - c.SoLuong
-        FROM TonKho t
-        JOIN PhieuNhapCT c ON t.KhoId= (SELECT KhoId FROM PhieuNhap WHERE PNId=@PNId) AND t.HangId=c.HangId
-        WHERE c.PNId=@PNId;
-
         -- Xóa chi tiết cũ
         DELETE FROM PhieuNhapCT WHERE PNId=@PNId;
 
@@ -837,14 +829,6 @@ BEGIN
         UPDATE PhieuNhap
         SET TongChi = (SELECT SUM(SoLuong*DonGia) FROM PhieuNhapCT WHERE PNId=@PNId)
         WHERE PNId=@PNId;
-
-        -- Cộng lại tồn kho
-        MERGE TonKho AS t
-        USING (SELECT KhoId=@KhoId, HangId, SoLuong FROM @ChiTiet) AS s
-        ON t.KhoId=s.KhoId AND t.HangId=s.HangId
-        WHEN MATCHED THEN UPDATE SET t.SoLuong = t.SoLuong + s.SoLuong
-        WHEN NOT MATCHED THEN INSERT (KhoId, HangId, SoLuong) VALUES(s.KhoId, s.HangId, s.SoLuong);
-
         COMMIT;
     END TRY
     BEGIN CATCH
@@ -865,13 +849,6 @@ BEGIN
 
         DECLARE @KhoId INT;
         SELECT @KhoId=KhoId FROM PhieuNhap WHERE PNId=@PNId;
-
-        -- Trừ tồn kho
-        UPDATE t
-        SET t.SoLuong = t.SoLuong - c.SoLuong
-        FROM TonKho t
-        JOIN PhieuNhapCT c ON t.KhoId=@KhoId AND t.HangId=c.HangId
-        WHERE c.PNId=@PNId;
 
         DELETE FROM PhieuNhap WHERE PNId=@PNId;
 
@@ -992,13 +969,6 @@ BEGIN
         UPDATE PhieuXuat
         SET TongThu = (SELECT SUM(SoLuong*DonGia) FROM PhieuXuatCT WHERE PXId=@NewPXId)
         WHERE PXId=@NewPXId;
-
-        -- Trừ tồn kho
-        UPDATE t
-        SET t.SoLuong = t.SoLuong - c.SoLuong
-        FROM TonKho t
-        JOIN @ChiTiet c ON t.KhoId=@KhoId AND t.HangId=c.HangId;
-
         COMMIT;
     END TRY
     BEGIN CATCH
@@ -1027,13 +997,6 @@ BEGIN
         SET NgayXuat=@NgayXuat, KhoId=@KhoId, NVLayHangId=@NVLayHangId, GhiChu=@GhiChu
         WHERE PXId=@PXId;
 
-        -- Trả lại tồn kho cũ
-        UPDATE t
-        SET t.SoLuong = t.SoLuong + c.SoLuong
-        FROM TonKho t
-        JOIN PhieuXuatCT c ON t.KhoId=@KhoId AND t.HangId=c.HangId
-        WHERE c.PXId=@PXId;
-
         -- Xóa chi tiết cũ
         DELETE FROM PhieuXuatCT WHERE PXId=@PXId;
 
@@ -1047,12 +1010,6 @@ BEGIN
         UPDATE PhieuXuat
         SET TongThu = (SELECT SUM(SoLuong*DonGia) FROM PhieuXuatCT WHERE PXId=@PXId)
         WHERE PXId=@PXId;
-
-        -- Giảm lại tồn kho
-        UPDATE t
-        SET t.SoLuong = t.SoLuong - c.SoLuong
-        FROM TonKho t
-        JOIN @ChiTiet c ON t.KhoId=@KhoId AND t.HangId=c.HangId;
 
         COMMIT;
     END TRY
@@ -1073,17 +1030,8 @@ BEGIN
     BEGIN TRY
         BEGIN TRAN;
 
-        DECLARE @KhoId INT;
-        SELECT @KhoId=KhoId FROM PhieuXuat WHERE PXId=@PXId;
-
-        -- Hoàn lại tồn kho trước khi xóa
-        UPDATE t
-        SET t.SoLuong = t.SoLuong + c.SoLuong
-        FROM TonKho t
-        JOIN PhieuXuatCT c ON t.KhoId=@KhoId AND t.HangId=c.HangId
-        WHERE c.PXId=@PXId;
-
-        -- Xóa phiếu xuất (cascade sẽ xóa chi tiết)
+        -- Xóa phiếu xuất (cascade sẽ tự xóa chi tiết,
+        -- trigger trg_PhieuXuatCT_Delete sẽ cộng lại tồn kho)
         DELETE FROM PhieuXuat WHERE PXId=@PXId;
 
         COMMIT;
@@ -1274,6 +1222,59 @@ BEGIN
     FROM TonKho tk
     JOIN inserted i ON tk.HangId = i.HangId
     JOIN PhieuXuat px ON px.PXId = i.PXId AND tk.KhoId = px.KhoId;
+END
+GO
+/* Trigger khi DELETE chi tiết xuất */
+CREATE OR ALTER TRIGGER trg_PhieuXuatCT_Delete
+ON PhieuXuatCT
+AFTER DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    UPDATE tk
+    SET tk.SoLuong = tk.SoLuong + d.SoLuong
+    FROM TonKho tk
+    JOIN deleted d ON tk.HangId = d.HangId
+    JOIN PhieuXuat px ON px.PXId = d.PXId AND tk.KhoId = px.KhoId;
+END
+GO
+
+/* Trigger khi UPDATE chi tiết xuất */
+CREATE OR ALTER TRIGGER trg_PhieuXuatCT_Update
+ON PhieuXuatCT
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    -- Trả lại số lượng cũ
+    UPDATE tk
+    SET tk.SoLuong = tk.SoLuong + d.SoLuong
+    FROM TonKho tk
+    JOIN deleted d ON tk.HangId = d.HangId
+    JOIN PhieuXuat px ON px.PXId = d.PXId AND tk.KhoId = px.KhoId;
+
+    -- Giảm theo số lượng mới
+    UPDATE tk
+    SET tk.SoLuong = tk.SoLuong - i.SoLuong
+    FROM TonKho tk
+    JOIN inserted i ON tk.HangId = i.HangId
+    JOIN PhieuXuat px ON px.PXId = i.PXId AND tk.KhoId = px.KhoId;
+
+    -- Chặn xuất vượt tồn kho
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        JOIN PhieuXuat px ON px.PXId = i.PXId
+        JOIN TonKho tk ON tk.KhoId = px.KhoId AND tk.HangId = i.HangId
+        WHERE tk.SoLuong < 0
+    )
+    BEGIN
+        RAISERROR(N'Số lượng xuất vượt quá tồn kho khi UPDATE!',16,1);
+        ROLLBACK TRAN;
+        RETURN;
+    END
 END
 GO
 
