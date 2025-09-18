@@ -14,10 +14,12 @@ namespace QuanLyKhohang
     public partial class frmPhieuXuatEdit : Form
     {
         private readonly int? _id;  // null = thêm, != null = sửa
-        public frmPhieuXuatEdit(int? id )
+        private readonly bool _isViewOnly;
+        public frmPhieuXuatEdit(int? id , bool isViewOnly = false)
         {
             InitializeComponent();
             _id = id;
+            _isViewOnly = isViewOnly;
         }
 
         private void frmPhieuXuatEdit_Load(object sender, EventArgs e)
@@ -26,42 +28,59 @@ namespace QuanLyKhohang
             LoadKho();
             LoadNhanVien();
             LoadHangHoa();
-            if (_id != null) // chế độ sửa
+
+            if (_id != null)
                 LoadPhieuXuatChiTiet((int)_id);
             else
                 dtNgayXuat.Value = DateTime.Today;
+
+            if (_isViewOnly)
+            {
+                txtMaPX.ReadOnly = true;
+                cboKho.Enabled = false;
+                cboNhanVien.Enabled = false;
+                txtGhiChu.ReadOnly = true;
+                dgvChiTiet.ReadOnly = true;
+                btnLuu.Visible = false;
+            }
+        
         }
         private void LoadPhieuXuatChiTiet(int id)
         {
             using (var conn = Db.GetConnection())
-            using (var cmd = new SqlCommand("sp_PhieuXuat_GetById", conn))
             {
-                cmd.CommandType = CommandType.StoredProcedure;
-                cmd.Parameters.AddWithValue("@PXId", id);
-
-                conn.Open();
-                using (var reader = cmd.ExecuteReader())
+                // Header
+                using (var da = new SqlDataAdapter(
+                    "SELECT DISTINCT PXId, MaPX, NgayXuat, TenKho, TenNV, TongThu, GhiChu " +
+                    "FROM v_PhieuXuatChiTiet WHERE PXId=@PXId", conn))
                 {
-                    if (reader.Read())
-                    {
-                        txtMaPX.Text = reader["MaPX"].ToString();
-                        dtNgayXuat.Value = Convert.ToDateTime(reader["NgayXuat"]);
-                        cboKho.SelectedValue = reader["KhoId"];
-                        cboNhanVien.SelectedValue = reader["NVLayHangId"] != DBNull.Value ? reader["NVLayHangId"] : null;
-                        txtGhiChu.Text = reader["GhiChu"].ToString();
-                    }
+                    da.SelectCommand.Parameters.AddWithValue("@PXId", id);
+                    var dt = new DataTable();
+                    da.Fill(dt);
 
-                    if (reader.NextResult())
+                    if (dt.Rows.Count > 0)
                     {
-                        dgvChiTiet.Rows.Clear();
-                        while (reader.Read())
-                        {
-                            dgvChiTiet.Rows.Add(
-                                reader["HangId"],
-                                reader["SoLuong"]
-                            );
-                        }
+                        var r = dt.Rows[0];
+                        txtMaPX.Text = r["MaPX"].ToString();
+                        dtNgayXuat.Value = Convert.ToDateTime(r["NgayXuat"]);
+                        txtGhiChu.Text = r["GhiChu"].ToString();
+
+                        cboKho.Text = r["TenKho"].ToString();
+                        cboNhanVien.Text = r["TenNV"].ToString();
                     }
+                }
+
+                // Chi tiết
+                using (var da = new SqlDataAdapter(
+                    "SELECT TenHang, SoLuong, DonGia, ThanhTien " +
+                    "FROM v_PhieuXuatChiTiet WHERE PXId=@PXId", conn))
+                {
+                    da.SelectCommand.Parameters.AddWithValue("@PXId", id);
+                    var dtCT = new DataTable();
+                    da.Fill(dtCT);
+
+                    dgvChiTiet.Columns.Clear();
+                    dgvChiTiet.DataSource = dtCT;
                 }
             }
         }
@@ -127,6 +146,12 @@ namespace QuanLyKhohang
         }
         private void btnLuu_Click(object sender, EventArgs e)
         {
+            if (_isViewOnly)
+            {
+                MessageBox.Show("Chế độ chỉ xem, không thể lưu.");
+                return;
+            }
+
             if (string.IsNullOrWhiteSpace(txtMaPX.Text) || cboKho.SelectedValue == null)
             {
                 MessageBox.Show("Nhập đầy đủ Mã phiếu, Kho!");
@@ -147,7 +172,6 @@ namespace QuanLyKhohang
                     int hangId = (int)row.Cells["HangId"].Value;
                     decimal soLuong = Convert.ToDecimal(row.Cells["SoLuong"].Value);
 
-                    // Kiểm tra tồn kho hiện tại
                     decimal tonKho = GetTonKho((int)cboKho.SelectedValue, hangId);
                     if (soLuong > tonKho)
                     {
@@ -159,11 +183,9 @@ namespace QuanLyKhohang
                 }
 
                 using (var conn = Db.GetConnection())
-                using (var cmd = new SqlCommand(_id == null ? "sp_PhieuXuat_Insert" : "sp_PhieuXuat_Update", conn))
+                using (var cmd = new SqlCommand("sp_PhieuXuat_Insert", conn))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
-
-                    if (_id != null) cmd.Parameters.AddWithValue("@PXId", _id);
 
                     cmd.Parameters.AddWithValue("@MaPX", txtMaPX.Text.Trim());
                     cmd.Parameters.AddWithValue("@NgayXuat", dtNgayXuat.Value);
@@ -180,7 +202,7 @@ namespace QuanLyKhohang
                     cmd.ExecuteNonQuery();
                 }
 
-                MessageBox.Show("Lưu phiếu xuất thành công!");
+                MessageBox.Show("Thêm phiếu xuất thành công!");
                 this.DialogResult = DialogResult.OK;
                 this.Close();
             }

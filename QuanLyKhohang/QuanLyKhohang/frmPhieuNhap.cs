@@ -53,9 +53,9 @@ namespace QuanLyKhohang
 
             int id = (int)dgvPhieuNhap.CurrentRow.Cells["PNId"].Value;
 
-            var f = new frmPhieuNhapEdit(id); // truyền id sang form edit
-            if (f.ShowDialog() == DialogResult.OK)
-                LoadPhieuNhap();
+            // mở ở chế độ xem
+            var f = new frmPhieuNhapEdit(id, true);
+            f.ShowDialog();
         }
 
         private void btnXoa_Click(object sender, EventArgs e)

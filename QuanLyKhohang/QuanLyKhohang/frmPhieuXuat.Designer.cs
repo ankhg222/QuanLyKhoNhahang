@@ -51,6 +51,7 @@
             this.dgvPhieuXuat.RowTemplate.Height = 24;
             this.dgvPhieuXuat.Size = new System.Drawing.Size(974, 551);
             this.dgvPhieuXuat.TabIndex = 9;
+            this.dgvPhieuXuat.CellContentClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvPhieuXuat_CellContentClick);
             // 
             // btnLamMoi
             // 
@@ -128,7 +129,7 @@
             this.btnSua.Name = "btnSua";
             this.btnSua.Size = new System.Drawing.Size(131, 43);
             this.btnSua.TabIndex = 1;
-            this.btnSua.Text = "Sửa";
+            this.btnSua.Text = "Xem";
             this.btnSua.UseVisualStyleBackColor = true;
             this.btnSua.Click += new System.EventHandler(this.btnSua_Click);
             // 

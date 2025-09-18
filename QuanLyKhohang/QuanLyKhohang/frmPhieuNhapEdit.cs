@@ -14,10 +14,13 @@ namespace QuanLyKhohang
     public partial class frmPhieuNhapEdit : Form
     {
         private readonly int? _id;  // null = thêm mới, != null = sửa
-        public frmPhieuNhapEdit(int? id = null)
+        private readonly bool _isViewOnly;
+
+        public frmPhieuNhapEdit(int? id = null, bool isViewOnly = false)
         {
             InitializeComponent();
             _id = id;
+            _isViewOnly = isViewOnly;
         }
 
         private void frmPhieuNhapEdit_Load(object sender, EventArgs e)
@@ -26,50 +29,64 @@ namespace QuanLyKhohang
             LoadNCC();
             LoadHangHoa();
 
-            if (_id != null) // chế độ sửa
+            if (_id != null)
+            {
                 LoadPhieuNhapChiTiet((int)_id);
+
+                if (_isViewOnly)
+                {
+                    // Disable tất cả input
+                    txtMaPN.ReadOnly = true;
+                    dtNgayNhap.Enabled = false;
+                    cboKho.Enabled = false;
+                    cboNCC.Enabled = false;
+                    txtGhiChu.ReadOnly = true;
+                    dgvChiTiet.ReadOnly = true;
+
+                    btnLuu.Visible = false;   // ẩn nút lưu
+                }
+            }
             else
+            {
                 dtNgayNhap.Value = DateTime.Today;
+            }
         }
         void LoadPhieuNhapChiTiet(int pnId)
         {
             using (var conn = Db.GetConnection())
             {
-                // Load header phiếu nhập
-                using (var cmd = new SqlCommand("SELECT * FROM PhieuNhap WHERE PNId=@PNId", conn))
-                {
-                    cmd.Parameters.AddWithValue("@PNId", pnId);
-                    conn.Open();
-                    using (var rd = cmd.ExecuteReader())
-                    {
-                        if (rd.Read())
-                        {
-                            txtMaPN.Text = rd["MaPN"].ToString();
-                            dtNgayNhap.Value = Convert.ToDateTime(rd["NgayNhap"]);
-                            cboKho.SelectedValue = (int)rd["KhoId"];
-                            cboNCC.SelectedValue = (int)rd["NCCId"];
-                            txtGhiChu.Text = rd["GhiChu"].ToString();
-                        }
-                    }
-                    conn.Close();
-                }
-
-                // Load chi tiết phiếu nhập
+                // Lấy header phiếu nhập từ view
                 using (var da = new SqlDataAdapter(
-                    "SELECT HangId, SoLuong, DonGia FROM PhieuNhapCT WHERE PNId=@PNId", conn))
+                    "SELECT DISTINCT PNId, MaPN, NgayNhap, TenKho, TenNCC, TongChi, GhiChu, CreatedAt " +
+                    "FROM v_PhieuNhapChiTiet WHERE PNId=@PNId", conn))
                 {
                     da.SelectCommand.Parameters.AddWithValue("@PNId", pnId);
                     var dt = new DataTable();
                     da.Fill(dt);
 
-                    foreach (DataRow row in dt.Rows)
+                    if (dt.Rows.Count > 0)
                     {
-                        dgvChiTiet.Rows.Add(
-                            row["HangId"],
-                            row["SoLuong"],
-                            row["DonGia"]
-                        );
+                        DataRow r = dt.Rows[0];
+                        txtMaPN.Text = r["MaPN"].ToString();
+                        dtNgayNhap.Value = Convert.ToDateTime(r["NgayNhap"]);
+                        txtGhiChu.Text = r["GhiChu"].ToString();
+
+                        // Hiển thị bằng text thay vì SelectedValue
+                        cboKho.Text = r["TenKho"].ToString();
+                        cboNCC.Text = r["TenNCC"].ToString();
                     }
+                }
+
+                // Lấy chi tiết phiếu nhập từ view
+                using (var da = new SqlDataAdapter(
+                    "SELECT TenHang, SoLuong, DonGia, ThanhTien " +
+                    "FROM v_PhieuNhapChiTiet WHERE PNId=@PNId", conn))
+                {
+                    da.SelectCommand.Parameters.AddWithValue("@PNId", pnId);
+                    var dtCT = new DataTable();
+                    da.Fill(dtCT);
+                    dgvChiTiet.Columns.Clear();
+                    dgvChiTiet.DataSource = dtCT;
                 }
             }
         }

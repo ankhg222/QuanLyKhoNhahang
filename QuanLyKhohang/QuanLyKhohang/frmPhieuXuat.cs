@@ -51,8 +51,9 @@ namespace QuanLyKhohang
             if (dgvPhieuXuat.CurrentRow == null) return;
 
             int id = (int)dgvPhieuXuat.CurrentRow.Cells["PXId"].Value;
-            var f = new frmPhieuXuatEdit(id);
-            if (f.ShowDialog() == DialogResult.OK) LoadPhieuXuat();
+            // true = chế độ xem (read-only)
+            var f = new frmPhieuXuatEdit(id, isViewOnly: true);
+            f.ShowDialog();
         }
 
         private void btnXoa_Click(object sender, EventArgs e)
@@ -92,6 +93,11 @@ namespace QuanLyKhohang
         {
             txtTim.Clear();
             LoadPhieuXuat();
+        }
+
+        private void dgvPhieuXuat_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+
         }
     }
 }
