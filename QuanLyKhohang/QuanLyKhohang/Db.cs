@@ -15,6 +15,12 @@ namespace QuanLyKhohang
         // Hàm trả về 1 SqlConnection mới
         public static SqlConnection GetConnection()
         {
+            // Nếu đã đăng nhập bằng SQL Auth, dùng chuỗi theo người dùng
+            if (!string.IsNullOrWhiteSpace(CurrentUser.ConnStr))
+            {
+                return new SqlConnection(CurrentUser.ConnStr);
+            }
+            // Fallback: dùng chuỗi kết nối mặc định (Integrated Security)
             return new SqlConnection(connStr);
         }
     }

@@ -163,8 +163,139 @@ BEGIN
 END
 GO
 
+USE QuanLyKhoNhaHang;
+GO
 
+-- Tạo role nếu chưa có
+IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = N'role_QuanLyKho')
+    CREATE ROLE role_QuanLyKho;
+GO
 
+/* 1) CẤP QUYỀN TRÊN TẤT CẢ BẢNG (user-defined) */
+DECLARE @sql nvarchar(MAX) = N'';
+
+-- GRANT SELECT/INSERT/UPDATE/DELETE cho tất cả bảng
+SELECT @sql = @sql + 'GRANT SELECT, INSERT, UPDATE, DELETE ON '
+                  + QUOTENAME(s.name) + '.' + QUOTENAME(t.name) + ' TO role_QuanLyKho;' + CHAR(10)
+FROM sys.tables t
+JOIN sys.schemas s ON s.schema_id = t.schema_id
+WHERE t.is_ms_shipped = 0;
+EXEC(@sql);
+GO
+
+/* 2) CẤP QUYỀN EXECUTE TRÊN TẤT CẢ THỦ TỤC, VIEW, FUNCTION */
+-- Thủ tục
+DECLARE @grantProc nvarchar(MAX) = N'';
+SELECT @grantProc = @grantProc + 'GRANT EXECUTE ON OBJECT::'
+                   + QUOTENAME(SCHEMA_NAME(p.schema_id)) + '.' + QUOTENAME(p.name)
+                   + ' TO role_QuanLyKho;' + CHAR(10)
+FROM sys.procedures p
+WHERE p.is_ms_shipped = 0;
+EXEC(@grantProc);
+
+-- View (EXECUTE không áp dụng; quyền xem view là SELECT)
+DECLARE @grantView nvarchar(MAX) = N'';
+SELECT @grantView = @grantView + 'GRANT SELECT ON '
+                  + QUOTENAME(SCHEMA_NAME(v.schema_id)) + '.' + QUOTENAME(v.name)
+                  + ' TO role_QuanLyKho;' + CHAR(10)
+FROM sys.views v
+WHERE v.is_ms_shipped = 0;
+EXEC(@grantView);
+
+-- Function scalar/table-valued: cấp EXECUTE
+DECLARE @grantFunc nvarchar(MAX) = N'';
+SELECT @grantFunc = @grantFunc + 'GRANT EXECUTE ON OBJECT::'
+                  + QUOTENAME(SCHEMA_NAME(o.schema_id)) + '.' + QUOTENAME(o.name)
+                  + ' TO role_QuanLyKho;' + CHAR(10)
+FROM sys.objects o
+WHERE o.is_ms_shipped = 0
+  AND o.type IN ('FN','TF','IF');  -- scalar, table-valued, inline
+EXEC(@grantFunc);
+GO
+
+/* 3) TÙY CHỌN: QUYỀN QUẢN TRỊ CẤP DATABASE (rộng nhất) */
+/* Nếu bạn muốn nhóm này quản trị toàn DB (tạo/xóa object, run mọi proc):
+   GRANT CONTROL ON DATABASE::QuanLyKhoNhaHang TO role_QuanLyKho;
+   -- hoặc đơn giản: ALTER ROLE db_owner ADD MEMBER role_QuanLyKho (không khuyến nghị nếu không thực sự cần)
+*/
+
+USE QuanLyKhoNhaHang;
+GO
+
+-- 1) Đảm bảo tồn tại role_User
+IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = N'role_User')
+    CREATE ROLE role_User;
+GO
+
+/* 2) CẤM mọi quyền ghi trên tất cả bảng, rồi cấp quyền SELECT (đọc) */
+DECLARE @sql nvarchar(MAX) = N'';
+
+-- DENY INSERT/UPDATE/DELETE toàn bộ bảng user-defined
+SELECT @sql = @sql + 'DENY INSERT, UPDATE, DELETE ON ' 
+                  + QUOTENAME(s.name) + '.' + QUOTENAME(t.name) + ' TO role_User;' + CHAR(10)
+FROM sys.tables t
+JOIN sys.schemas s ON s.schema_id = t.schema_id
+WHERE t.is_ms_shipped = 0;
+EXEC(@sql);
+
+-- GRANT SELECT toàn bộ bảng
+SET @sql = N'';
+SELECT @sql = @sql + 'GRANT SELECT ON ' 
+                  + QUOTENAME(s.name) + '.' + QUOTENAME(t.name) + ' TO role_User;' + CHAR(10)
+FROM sys.tables t
+JOIN sys.schemas s ON s.schema_id = t.schema_id
+WHERE t.is_ms_shipped = 0;
+EXEC(@sql);
+GO
+
+/* 3) Thu hồi quyền EXEC tất cả procedure, rồi chỉ cấp lại cho các proc xem/tìm kiếm/báo cáo */
+-- REVOKE EXECUTE tất cả proc
+DECLARE @revoke nvarchar(MAX) = N'';
+SELECT @revoke = @revoke + 'REVOKE EXECUTE ON OBJECT::' 
+                  + QUOTENAME(SCHEMA_NAME(p.schema_id)) + '.' + QUOTENAME(p.name) 
+                  + ' FROM role_User;' + CHAR(10)
+FROM sys.procedures p
+WHERE p.is_ms_shipped = 0;
+EXEC(@revoke);
+GO
+
+-- GRANT EXECUTE cho các proc chỉ đọc (xem/tìm kiếm/báo cáo/đăng nhập)
+GRANT EXECUTE ON OBJECT::dbo.sp_LoginSimple            TO role_User;
+GRANT EXECUTE ON OBJECT::dbo.sp_Kho_List               TO role_User;
+GRANT EXECUTE ON OBJECT::dbo.sp_NhomHang_Search        TO role_User;
+GRANT EXECUTE ON OBJECT::dbo.sp_NCC_Search             TO role_User;
+GRANT EXECUTE ON OBJECT::dbo.sp_HangHoa_Search         TO role_User;
+GRANT EXECUTE ON OBJECT::dbo.sp_PhieuNhap_List         TO role_User;
+GRANT EXECUTE ON OBJECT::dbo.sp_PhieuXuat_List         TO role_User;
+GRANT EXECUTE ON OBJECT::dbo.sp_PhieuXuat_GetById      TO role_User;  -- chỉ xem chi tiết PX
+GRANT EXECUTE ON OBJECT::dbo.sp_BCTonKho               TO role_User;
+GRANT EXECUTE ON OBJECT::dbo.sp_BCTongHopNhapXuat      TO role_User;
+GRANT EXECUTE ON OBJECT::dbo.sp_BCTopXuat              TO role_User;
+GO
+
+/* 4) Đảm bảo CẤM chạy các proc ghi/chỉnh sửa hệ thống người dùng */
+DENY  EXECUTE ON OBJECT::dbo.sp_TaoTaiKhoan            TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_User_Update            TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_User_Delete            TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_Kho_Insert             TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_Kho_Update             TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_Kho_Delete             TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_NhomHang_Insert        TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_NhomHang_Update        TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_NhomHang_Delete        TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_NCC_Insert             TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_NCC_Update             TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_NCC_Delete             TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_HangHoa_Insert         TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_HangHoa_Update         TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_HangHoa_Delete         TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_PhieuNhap_Insert       TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_PhieuNhap_Update       TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_PhieuNhap_Delete       TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_PhieuXuat_Insert       TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_PhieuXuat_Update       TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_PhieuXuat_Delete       TO role_User;
+GO
 
 -- Kiểm tra admin thuộc role nào
 EXEC sp_helprolemember 'role_QuanLyKho';
@@ -204,22 +335,6 @@ GRANT EXECUTE TO role_QuanLyKho;
 
 
 
--- Chỉ SELECT
-GRANT SELECT ON Kho             TO role_User;
-GRANT SELECT ON NhomHang        TO role_User;
-GRANT SELECT ON NhaCungCap      TO role_User;
-GRANT SELECT ON HangHoa         TO role_User;
-GRANT SELECT ON NhanVienLayHang TO role_User;
-GRANT SELECT ON TonKho          TO role_User;
-GRANT SELECT ON PhieuNhap       TO role_User;
-GRANT SELECT ON PhieuNhapCT     TO role_User;
-GRANT SELECT ON PhieuXuat       TO role_User;
-GRANT SELECT ON PhieuXuatCT     TO role_User;
-GRANT SELECT ON Users           TO role_User;
-
--- Chỉ cho chạy 1 số procedure danh sách
-
-
 
 -- Thủ tục đăng nhập
 CREATE OR ALTER PROCEDURE sp_LoginSimple
@@ -237,31 +352,7 @@ BEGIN
 END;
 GO
 
--- 0) DB owner là sa (để EXECUTE AS OWNER dùng quyền của sa)
-USE QuanLyKhoNhaHang;
-ALTER AUTHORIZATION ON DATABASE::QuanLyKhoNhaHang TO sa;
 
--- 1) Tạo 2 role nếu chưa có
-IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'role_QuanLyKho')
-    CREATE ROLE role_QuanLyKho;
-IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'role_User')
-    CREATE ROLE role_User;
-
--- 2) Re-create các GRANT cần thiết (đã có trong file, chạy lại cho chắc)
-GRANT SELECT, INSERT, UPDATE, DELETE ON Users TO role_QuanLyKho;
-GRANT EXECUTE ON OBJECT::sp_TaoTaiKhoan TO role_QuanLyKho;
-GRANT EXECUTE ON OBJECT::sp_User_Update TO role_QuanLyKho;
-GRANT EXECUTE ON OBJECT::sp_User_Delete TO role_QuanLyKho;
-
--- 3) Kiểm tra thủ tục tồn tại và ở schema dbo
-SELECT name, schema_name(schema_id) AS [schema]
-FROM sys.procedures
-WHERE name IN ('sp_TaoTaiKhoan','sp_User_Update','sp_User_Delete','sp_User_List');
-
--- 4) Kiểm tra login đang dùng có quyền server
-SELECT SUSER_SNAME() AS LoginName, IS_SRVROLEMEMBER('sysadmin') AS IsSysAdmin;
--- Nếu IsSysAdmin = 0 thì cấp quyền server (chạy trên master bằng sysadmin):
--- GRANT ALTER ANY LOGIN TO [sa]; -- (sa là sysadmin mặc định, nếu bạn dùng login khác thì thay tên)
 -- 2. Danh mục
 CREATE TABLE Kho(
   KhoId INT IDENTITY PRIMARY KEY,
@@ -1589,4 +1680,58 @@ BEGIN
         THROW;
     END CATCH
 END
+GO
+
+
+---chèn dữ liệu 
+
+SET IDENTITY_INSERT Kho ON;
+INSERT INTO Kho (KhoId, MaKho, TenKho, TrangThai, CreatedBy)
+VALUES 
+ (1, N'K001', N'Kho Chính', N'Hoạt động', NULL),
+ (2, N'K002', N'Kho Phụ', N'Hoạt động', NULL),
+ (3, N'K003', N'Kho Tạm', N'Ngưng', NULL);
+SET IDENTITY_INSERT Kho OFF;
+
+/* ========== 2. Nhóm hàng ========== */
+SET IDENTITY_INSERT NhomHang ON;
+INSERT INTO NhomHang (NhomId, MaNhom, TenNhom, MoTa)
+VALUES
+ (1, N'NH01', N'Đồ uống', N'Các loại nước giải khát, bia, rượu'),
+ (2, N'NH02', N'Thực phẩm khô', N'Mì gói, gạo, gia vị, đồ khô'),
+ (3, N'NH03', N'Thực phẩm tươi sống', N'Thịt, cá, rau củ');
+SET IDENTITY_INSERT NhomHang OFF;
+
+/* ========== 3. Nhà cung cấp ========== */
+SET IDENTITY_INSERT NhaCungCap ON;
+INSERT INTO NhaCungCap (NCCId, MaNCC, TenNCC, NguoiLienHe, DiaChi, DienThoai, Email)
+VALUES
+ (1, N'NCC01', N'Công ty Bia Sài Gòn', N'Nguyễn Văn A', N'123 Lê Lợi, TP.HCM', N'0901234567', N'ncc01@example.com'),
+ (2, N'NCC02', N'Công ty Thực phẩm Acecook', N'Lê Thị B', N'456 Hai Bà Trưng, TP.HCM', N'0912345678', N'ncc02@example.com'),
+ (3, N'NCC03', N'Nông sản Đà Lạt', N'Trần Văn C', N'789 Nguyễn Huệ, TP.HCM', N'0923456789', N'ncc03@example.com');
+SET IDENTITY_INSERT NhaCungCap OFF;
+
+
+/* ========== 4. Hàng hóa ========== */
+SET IDENTITY_INSERT HangHoa ON;
+INSERT INTO HangHoa (HangId, NhomId, TenHang, NCCId, DonGiaNhap, DonGiaXuat)
+VALUES
+ (1, 1, N'Bia Sài Gòn lon', 1, 12000, 15000),
+ (2, 1, N'Nước suối Lavie 500ml', 1, 3000, 5000),
+ (3, 2, N'Mì Hảo Hảo tôm chua cay', 2, 2500, 3500),
+ (4, 2, N'Gạo ST25', 2, 18000, 22000),
+ (5, 3, N'Rau xà lách Đà Lạt', 3, 8000, 12000),
+ (6, 3, N'Thịt heo ba chỉ', 3, 95000, 120000);
+SET IDENTITY_INSERT HangHoa OFF;
+
+
+/* ========== 5. Nhân viên lấy hàng ========== */
+SET IDENTITY_INSERT NhanVienLayHang ON;
+INSERT INTO NhanVienLayHang (NVId, MaNV, TenNV, TinhTrang, SoDienThoai)
+VALUES
+ (1, N'NV01', N'Nguyễn Văn Nhân', N'Đang làm', N'0901123456'),
+ (2, N'NV02', N'Trần Thị Thảo', N'Đang làm', N'0902234567'),
+ (3, N'NV03', N'Lê Văn Bình', N'Nghỉ', N'0903345678');
+SET IDENTITY_INSERT NhanVienLayHang OFF;
+
 GO

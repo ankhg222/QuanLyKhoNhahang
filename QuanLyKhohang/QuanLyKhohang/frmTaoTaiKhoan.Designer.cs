@@ -37,8 +37,6 @@
             this.cboRole = new System.Windows.Forms.ComboBox();
             this.label4 = new System.Windows.Forms.Label();
             this.btnTao = new System.Windows.Forms.Button();
-            this.btnHuy = new System.Windows.Forms.Button();
-            this.sp_User_Update = new System.Windows.Forms.Button();
             this.btnXoa = new System.Windows.Forms.Button();
             this.dgvUsers = new System.Windows.Forms.DataGridView();
             ((System.ComponentModel.ISupportInitialize)(this.dgvUsers)).BeginInit();
@@ -111,7 +109,7 @@
             // 
             // btnTao
             // 
-            this.btnTao.Location = new System.Drawing.Point(47, 173);
+            this.btnTao.Location = new System.Drawing.Point(341, 375);
             this.btnTao.Name = "btnTao";
             this.btnTao.Size = new System.Drawing.Size(88, 32);
             this.btnTao.TabIndex = 8;
@@ -119,28 +117,9 @@
             this.btnTao.UseVisualStyleBackColor = true;
             this.btnTao.Click += new System.EventHandler(this.btnTao_Click);
             // 
-            // btnHuy
-            // 
-            this.btnHuy.Location = new System.Drawing.Point(208, 173);
-            this.btnHuy.Name = "btnHuy";
-            this.btnHuy.Size = new System.Drawing.Size(82, 33);
-            this.btnHuy.TabIndex = 9;
-            this.btnHuy.Text = "Hủy";
-            this.btnHuy.UseVisualStyleBackColor = true;
-            // 
-            // sp_User_Update
-            // 
-            this.sp_User_Update.Location = new System.Drawing.Point(528, 172);
-            this.sp_User_Update.Name = "sp_User_Update";
-            this.sp_User_Update.Size = new System.Drawing.Size(82, 33);
-            this.sp_User_Update.TabIndex = 11;
-            this.sp_User_Update.Text = "Sửa";
-            this.sp_User_Update.UseVisualStyleBackColor = true;
-            this.sp_User_Update.Click += new System.EventHandler(this.sp_User_Update_Click);
-            // 
             // btnXoa
             // 
-            this.btnXoa.Location = new System.Drawing.Point(350, 172);
+            this.btnXoa.Location = new System.Drawing.Point(202, 375);
             this.btnXoa.Name = "btnXoa";
             this.btnXoa.Size = new System.Drawing.Size(88, 32);
             this.btnXoa.TabIndex = 10;
@@ -151,20 +130,18 @@
             // dgvUsers
             // 
             this.dgvUsers.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            this.dgvUsers.Location = new System.Drawing.Point(30, 243);
+            this.dgvUsers.Location = new System.Drawing.Point(30, 139);
             this.dgvUsers.Name = "dgvUsers";
-            this.dgvUsers.Size = new System.Drawing.Size(587, 150);
+            this.dgvUsers.Size = new System.Drawing.Size(587, 230);
             this.dgvUsers.TabIndex = 12;
             // 
             // frmTaoTaiKhoan
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 17F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(712, 419);
+            this.ClientSize = new System.Drawing.Size(629, 419);
             this.Controls.Add(this.dgvUsers);
-            this.Controls.Add(this.sp_User_Update);
             this.Controls.Add(this.btnXoa);
-            this.Controls.Add(this.btnHuy);
             this.Controls.Add(this.btnTao);
             this.Controls.Add(this.label4);
             this.Controls.Add(this.cboRole);
@@ -175,7 +152,7 @@
             this.Controls.Add(this.txtUser);
             this.Controls.Add(this.label1);
             this.Font = new System.Drawing.Font("Times New Roman", 11.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.Margin = new System.Windows.Forms.Padding(4);
             this.Name = "frmTaoTaiKhoan";
             this.Text = "frmTaoTaiKhoan";
             this.Load += new System.EventHandler(this.frmTaoTaiKhoan_Load);
@@ -196,8 +173,6 @@
         private System.Windows.Forms.ComboBox cboRole;
         private System.Windows.Forms.Label label4;
         private System.Windows.Forms.Button btnTao;
-        private System.Windows.Forms.Button btnHuy;
-        private System.Windows.Forms.Button sp_User_Update;
         private System.Windows.Forms.Button btnXoa;
         private System.Windows.Forms.DataGridView dgvUsers;
     }
