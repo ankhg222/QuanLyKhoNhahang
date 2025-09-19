@@ -113,5 +113,21 @@ namespace QuanLyKhohang
         {
 
         }
+
+        private void button1_Click(object sender, EventArgs e)
+        {
+            
+        }
+
+        private void button1_Click_1(object sender, EventArgs e)
+        {
+            if (CurrentUser.Role != 1) // chỉ quản lý kho
+            {
+                MessageBox.Show("Bạn không có quyền tạo tài khoản!", "Thông báo",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            OpenChildForm(new frmTaoTaiKhoan());
+        }
     }
 }

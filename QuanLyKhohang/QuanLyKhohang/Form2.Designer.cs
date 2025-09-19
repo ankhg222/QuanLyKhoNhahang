@@ -44,6 +44,7 @@
             this.panel3 = new System.Windows.Forms.Panel();
             this.label1 = new System.Windows.Forms.Label();
             this.pnlGiaoDienChin = new System.Windows.Forms.Panel();
+            this.button1 = new System.Windows.Forms.Button();
             this.pnlSide.SuspendLayout();
             this.flowLayoutPanel1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).BeginInit();
@@ -76,6 +77,7 @@
             this.flowLayoutPanel1.Controls.Add(this.btnRevenus);
             this.flowLayoutPanel1.Controls.Add(this.btnAccount);
             this.flowLayoutPanel1.Controls.Add(this.btnThongKe);
+            this.flowLayoutPanel1.Controls.Add(this.button1);
             this.flowLayoutPanel1.Location = new System.Drawing.Point(0, 186);
             this.flowLayoutPanel1.Margin = new System.Windows.Forms.Padding(4);
             this.flowLayoutPanel1.Name = "flowLayoutPanel1";
@@ -93,7 +95,7 @@
             this.btnFood.Location = new System.Drawing.Point(4, 4);
             this.btnFood.Margin = new System.Windows.Forms.Padding(4);
             this.btnFood.Name = "btnFood";
-            this.btnFood.Size = new System.Drawing.Size(288, 65);
+            this.btnFood.Size = new System.Drawing.Size(288, 58);
             this.btnFood.TabIndex = 4;
             this.btnFood.Text = "Nhóm Hàng Hóa";
             this.btnFood.UseVisualStyleBackColor = false;
@@ -106,10 +108,10 @@
             this.btnNhanVien.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnNhanVien.Font = new System.Drawing.Font("Times New Roman", 17F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btnNhanVien.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.btnNhanVien.Location = new System.Drawing.Point(4, 77);
+            this.btnNhanVien.Location = new System.Drawing.Point(4, 70);
             this.btnNhanVien.Margin = new System.Windows.Forms.Padding(4);
             this.btnNhanVien.Name = "btnNhanVien";
-            this.btnNhanVien.Size = new System.Drawing.Size(288, 65);
+            this.btnNhanVien.Size = new System.Drawing.Size(288, 58);
             this.btnNhanVien.TabIndex = 2;
             this.btnNhanVien.Text = "Nhân Viên";
             this.btnNhanVien.UseVisualStyleBackColor = false;
@@ -122,10 +124,10 @@
             this.btndanhmuckho.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btndanhmuckho.Font = new System.Drawing.Font("Times New Roman", 17F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btndanhmuckho.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.btndanhmuckho.Location = new System.Drawing.Point(4, 150);
+            this.btndanhmuckho.Location = new System.Drawing.Point(4, 136);
             this.btndanhmuckho.Margin = new System.Windows.Forms.Padding(4);
             this.btndanhmuckho.Name = "btndanhmuckho";
-            this.btndanhmuckho.Size = new System.Drawing.Size(288, 65);
+            this.btndanhmuckho.Size = new System.Drawing.Size(288, 58);
             this.btndanhmuckho.TabIndex = 3;
             this.btndanhmuckho.Text = "Danh Mục Kho";
             this.btndanhmuckho.UseVisualStyleBackColor = false;
@@ -138,10 +140,10 @@
             this.btnTable.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnTable.Font = new System.Drawing.Font("Times New Roman", 17F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btnTable.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.btnTable.Location = new System.Drawing.Point(4, 223);
+            this.btnTable.Location = new System.Drawing.Point(4, 202);
             this.btnTable.Margin = new System.Windows.Forms.Padding(4);
             this.btnTable.Name = "btnTable";
-            this.btnTable.Size = new System.Drawing.Size(288, 65);
+            this.btnTable.Size = new System.Drawing.Size(288, 58);
             this.btnTable.TabIndex = 5;
             this.btnTable.Text = "Hàng Hóa";
             this.btnTable.UseVisualStyleBackColor = false;
@@ -155,10 +157,10 @@
             this.btnCategory.Font = new System.Drawing.Font("Times New Roman", 17F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btnCategory.ForeColor = System.Drawing.SystemColors.WindowText;
             this.btnCategory.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.btnCategory.Location = new System.Drawing.Point(4, 296);
+            this.btnCategory.Location = new System.Drawing.Point(4, 268);
             this.btnCategory.Margin = new System.Windows.Forms.Padding(4);
             this.btnCategory.Name = "btnCategory";
-            this.btnCategory.Size = new System.Drawing.Size(288, 65);
+            this.btnCategory.Size = new System.Drawing.Size(288, 58);
             this.btnCategory.TabIndex = 8;
             this.btnCategory.Text = "Nhà cung cấp";
             this.btnCategory.UseVisualStyleBackColor = false;
@@ -171,10 +173,10 @@
             this.btnRevenus.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnRevenus.Font = new System.Drawing.Font("Times New Roman", 17F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btnRevenus.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.btnRevenus.Location = new System.Drawing.Point(4, 369);
+            this.btnRevenus.Location = new System.Drawing.Point(4, 334);
             this.btnRevenus.Margin = new System.Windows.Forms.Padding(4);
             this.btnRevenus.Name = "btnRevenus";
-            this.btnRevenus.Size = new System.Drawing.Size(288, 65);
+            this.btnRevenus.Size = new System.Drawing.Size(288, 58);
             this.btnRevenus.TabIndex = 9;
             this.btnRevenus.Text = "Nhập Kho";
             this.btnRevenus.UseVisualStyleBackColor = false;
@@ -187,10 +189,10 @@
             this.btnAccount.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnAccount.Font = new System.Drawing.Font("Times New Roman", 17F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btnAccount.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.btnAccount.Location = new System.Drawing.Point(4, 442);
+            this.btnAccount.Location = new System.Drawing.Point(4, 400);
             this.btnAccount.Margin = new System.Windows.Forms.Padding(4);
             this.btnAccount.Name = "btnAccount";
-            this.btnAccount.Size = new System.Drawing.Size(288, 65);
+            this.btnAccount.Size = new System.Drawing.Size(288, 58);
             this.btnAccount.TabIndex = 10;
             this.btnAccount.Text = "Xuất Kho";
             this.btnAccount.UseVisualStyleBackColor = false;
@@ -203,10 +205,10 @@
             this.btnThongKe.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnThongKe.Font = new System.Drawing.Font("Times New Roman", 17F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btnThongKe.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.btnThongKe.Location = new System.Drawing.Point(4, 515);
+            this.btnThongKe.Location = new System.Drawing.Point(4, 466);
             this.btnThongKe.Margin = new System.Windows.Forms.Padding(4);
             this.btnThongKe.Name = "btnThongKe";
-            this.btnThongKe.Size = new System.Drawing.Size(288, 65);
+            this.btnThongKe.Size = new System.Drawing.Size(288, 58);
             this.btnThongKe.TabIndex = 11;
             this.btnThongKe.Text = "Thống Kê";
             this.btnThongKe.UseVisualStyleBackColor = false;
@@ -253,7 +255,7 @@
             this.label1.Location = new System.Drawing.Point(470, 76);
             this.label1.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(650, 48);
+            this.label1.Size = new System.Drawing.Size(529, 38);
             this.label1.TabIndex = 7;
             this.label1.Text = "Chào Mừng Đến Với Quản Lý Kho";
             this.label1.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
@@ -274,9 +276,25 @@
             this.pnlGiaoDienChin.TabIndex = 10;
             this.pnlGiaoDienChin.Paint += new System.Windows.Forms.PaintEventHandler(this.pnlGiaoDienChin_Paint);
             // 
+            // button1
+            // 
+            this.button1.BackColor = System.Drawing.Color.SandyBrown;
+            this.button1.FlatAppearance.BorderSize = 0;
+            this.button1.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.button1.Font = new System.Drawing.Font("Times New Roman", 17F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.button1.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.button1.Location = new System.Drawing.Point(4, 532);
+            this.button1.Margin = new System.Windows.Forms.Padding(4);
+            this.button1.Name = "button1";
+            this.button1.Size = new System.Drawing.Size(288, 58);
+            this.button1.TabIndex = 12;
+            this.button1.Text = "Tài Khoản";
+            this.button1.UseVisualStyleBackColor = false;
+            this.button1.Click += new System.EventHandler(this.button1_Click_1);
+            // 
             // frmMain
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(10F, 20F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 16F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.AutoSize = true;
             this.ClientSize = new System.Drawing.Size(1273, 784);
@@ -317,5 +335,6 @@
         private System.Windows.Forms.Panel panel3;
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.Panel pnlGiaoDienChin;
+        private System.Windows.Forms.Button button1;
     }
 }

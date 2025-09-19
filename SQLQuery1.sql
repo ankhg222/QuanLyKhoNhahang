@@ -10,11 +10,216 @@ CREATE TABLE Users (
     Role INT NOT NULL,                -- 1 = Quản lý kho, 2 = User thường
     IsActive BIT NOT NULL DEFAULT 1
 );
+USE QuanLyKhoNhaHang;
+GO
+-- Bỏ EXECUTE AS OWNER để thủ tục chạy với quyền của người gọi (sa)
+ALTER PROCEDURE dbo.sp_TaoTaiKhoan
+    @Username NVARCHAR(50),
+    @Password NVARCHAR(50),
+    @FullName NVARCHAR(100),
+    @Role INT
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    BEGIN TRY
+        BEGIN TRAN;
 
-INSERT INTO Users(Username, Password, FullName, Role)
-VALUES
-(N'admin', '123456', N'Người quản lý kho', 1),
-(N'user01', '123456', N'Người dùng thường', 2);
+        DECLARE @sql NVARCHAR(MAX);
+
+        -- 1) Tạo LOGIN (tắt policy nếu bạn muốn cho pass đơn giản)
+        IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = @Username)
+        BEGIN
+            SET @sql = N'CREATE LOGIN [' + @Username + N'] WITH PASSWORD = ''' + @Password
+                     + N''', CHECK_POLICY = OFF, CHECK_EXPIRATION = OFF;';
+            EXEC(@sql);
+        END
+
+        -- 2) Tạo USER trong DB
+        IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = @Username)
+        BEGIN
+            SET @sql = N'CREATE USER [' + @Username + N'] FOR LOGIN [' + @Username + N'];';
+            EXEC(@sql);
+        END
+
+        -- 3) Reset + gán role
+        EXEC sp_droprolemember 'role_QuanLyKho', @Username;
+        EXEC sp_droprolemember 'role_User', @Username;
+        IF @Role = 1 EXEC sp_addrolemember 'role_QuanLyKho', @Username;
+        ELSE         EXEC sp_addrolemember 'role_User', @Username;
+
+        -- 4) Ghi/Update bảng Users
+        IF EXISTS (SELECT 1 FROM dbo.Users WHERE Username=@Username)
+            UPDATE dbo.Users
+              SET Password=@Password, FullName=@FullName, Role=@Role, IsActive=1
+            WHERE Username=@Username;
+        ELSE
+            INSERT INTO dbo.Users(Username,Password,FullName,Role,IsActive)
+            VALUES(@Username,@Password,@FullName,@Role,1);
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT>0 ROLLBACK; THROW;
+    END CATCH
+END
+GO
+
+-- Thủ tục xóa cũng có DROP LOGIN (server-level), nên bỏ EXECUTE AS OWNER luôn
+ALTER PROCEDURE dbo.sp_User_Delete
+    @UserId INT
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    BEGIN TRY
+        BEGIN TRAN;
+
+        DECLARE @Username NVARCHAR(50), @sql NVARCHAR(MAX);
+        SELECT @Username=Username FROM dbo.Users WHERE UserId=@UserId;
+        IF @Username IS NULL
+        BEGIN
+            RAISERROR(N'Không tìm thấy tài khoản cần xóa!',16,1);
+            ROLLBACK; RETURN;
+        END
+
+        DELETE dbo.Users WHERE UserId=@UserId;
+
+        IF EXISTS (SELECT 1 FROM sys.database_principals WHERE name=@Username)
+        BEGIN
+            SET @sql = N'DROP USER [' + @Username + N'];';
+            EXEC(@sql);
+        END
+
+        IF EXISTS (SELECT 1 FROM sys.server_principals WHERE name=@Username)
+        BEGIN
+            SET @sql = N'DROP LOGIN [' + @Username + N'];';
+            EXEC(@sql);
+        END
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT>0 ROLLBACK; THROW;
+    END CATCH
+END
+GO
+
+-- Danh sách tài khoản
+CREATE OR ALTER PROCEDURE sp_User_List
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT UserId, Username, FullName, Role, IsActive
+    FROM dbo.Users;
+END
+GO
+
+
+
+
+CREATE OR ALTER PROCEDURE sp_User_Delete
+    @UserId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        DECLARE @Username NVARCHAR(50);
+        SELECT @Username=Username FROM dbo.Users WHERE UserId=@UserId;
+
+        IF @Username IS NULL
+        BEGIN
+            RAISERROR(N'Không tìm thấy tài khoản cần xóa!',16,1);
+            ROLLBACK;
+            RETURN;
+        END
+
+        -- 1. Xóa trong bảng
+        DELETE dbo.Users WHERE UserId=@UserId;
+
+        -- 2. Xóa USER trong DB
+        DECLARE @sql NVARCHAR(MAX);
+        IF EXISTS (SELECT 1 FROM sys.database_principals WHERE name=@Username)
+        BEGIN
+            SET @sql = N'DROP USER [' + @Username + N'];';
+            EXEC(@sql);
+        END
+
+        -- 3. Xóa LOGIN trên server
+        IF EXISTS (SELECT 1 FROM sys.server_principals WHERE name=@Username)
+        BEGIN
+            SET @sql = N'DROP LOGIN [' + @Username + N'];';
+            EXEC(@sql);
+        END
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK;
+        THROW;
+    END CATCH
+END
+GO
+
+
+
+
+-- Kiểm tra admin thuộc role nào
+EXEC sp_helprolemember 'role_QuanLyKho';
+EXEC sp_helprolemember 'role_User';
+
+ 
+USE QuanLyKhoNhaHang;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'role_QuanLyKho')
+    CREATE ROLE role_QuanLyKho;
+IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'role_User')
+    CREATE ROLE role_User;
+
+
+
+
+-- Quyền toàn bộ CRUD trên bảng
+GRANT SELECT, INSERT, UPDATE, DELETE ON Kho             TO role_QuanLyKho;
+GRANT SELECT, INSERT, UPDATE, DELETE ON NhomHang        TO role_QuanLyKho;
+GRANT SELECT, INSERT, UPDATE, DELETE ON NhaCungCap      TO role_QuanLyKho;
+GRANT SELECT, INSERT, UPDATE, DELETE ON HangHoa         TO role_QuanLyKho;
+GRANT SELECT, INSERT, UPDATE, DELETE ON NhanVienLayHang TO role_QuanLyKho;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TonKho          TO role_QuanLyKho;
+GRANT SELECT, INSERT, UPDATE, DELETE ON PhieuNhap       TO role_QuanLyKho;
+GRANT SELECT, INSERT, UPDATE, DELETE ON PhieuNhapCT     TO role_QuanLyKho;
+GRANT SELECT, INSERT, UPDATE, DELETE ON PhieuXuat       TO role_QuanLyKho;
+GRANT SELECT, INSERT, UPDATE, DELETE ON PhieuXuatCT     TO role_QuanLyKho;
+GRANT SELECT, INSERT, UPDATE, DELETE ON Users           TO role_QuanLyKho;
+GRANT EXECUTE ON OBJECT::sp_TaoTaiKhoan TO role_QuanLyKho;
+GRANT EXECUTE ON OBJECT::sp_User_Update TO role_QuanLyKho;
+GRANT EXECUTE ON OBJECT::sp_User_Delete TO role_QuanLyKho;
+
+
+-- Quyền EXEC tất cả thủ tục trong DB
+GRANT EXECUTE TO role_QuanLyKho;
+
+
+
+-- Chỉ SELECT
+GRANT SELECT ON Kho             TO role_User;
+GRANT SELECT ON NhomHang        TO role_User;
+GRANT SELECT ON NhaCungCap      TO role_User;
+GRANT SELECT ON HangHoa         TO role_User;
+GRANT SELECT ON NhanVienLayHang TO role_User;
+GRANT SELECT ON TonKho          TO role_User;
+GRANT SELECT ON PhieuNhap       TO role_User;
+GRANT SELECT ON PhieuNhapCT     TO role_User;
+GRANT SELECT ON PhieuXuat       TO role_User;
+GRANT SELECT ON PhieuXuatCT     TO role_User;
+GRANT SELECT ON Users           TO role_User;
+
+-- Chỉ cho chạy 1 số procedure danh sách
+
+
 
 -- Thủ tục đăng nhập
 CREATE OR ALTER PROCEDURE sp_LoginSimple
@@ -32,7 +237,31 @@ BEGIN
 END;
 GO
 
+-- 0) DB owner là sa (để EXECUTE AS OWNER dùng quyền của sa)
+USE QuanLyKhoNhaHang;
+ALTER AUTHORIZATION ON DATABASE::QuanLyKhoNhaHang TO sa;
 
+-- 1) Tạo 2 role nếu chưa có
+IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'role_QuanLyKho')
+    CREATE ROLE role_QuanLyKho;
+IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'role_User')
+    CREATE ROLE role_User;
+
+-- 2) Re-create các GRANT cần thiết (đã có trong file, chạy lại cho chắc)
+GRANT SELECT, INSERT, UPDATE, DELETE ON Users TO role_QuanLyKho;
+GRANT EXECUTE ON OBJECT::sp_TaoTaiKhoan TO role_QuanLyKho;
+GRANT EXECUTE ON OBJECT::sp_User_Update TO role_QuanLyKho;
+GRANT EXECUTE ON OBJECT::sp_User_Delete TO role_QuanLyKho;
+
+-- 3) Kiểm tra thủ tục tồn tại và ở schema dbo
+SELECT name, schema_name(schema_id) AS [schema]
+FROM sys.procedures
+WHERE name IN ('sp_TaoTaiKhoan','sp_User_Update','sp_User_Delete','sp_User_List');
+
+-- 4) Kiểm tra login đang dùng có quyền server
+SELECT SUSER_SNAME() AS LoginName, IS_SRVROLEMEMBER('sysadmin') AS IsSysAdmin;
+-- Nếu IsSysAdmin = 0 thì cấp quyền server (chạy trên master bằng sysadmin):
+-- GRANT ALTER ANY LOGIN TO [sa]; -- (sa là sysadmin mặc định, nếu bạn dùng login khác thì thay tên)
 -- 2. Danh mục
 CREATE TABLE Kho(
   KhoId INT IDENTITY PRIMARY KEY,
@@ -99,7 +328,7 @@ GO
 
 
 -- Sửa
-CREATE OR ALTER PROCEDURE sp_Kho_Update
+CREATE PROCEDURE sp_Kho_Update
   @KhoId INT,
   @MaKho NVARCHAR(32),
   @TenKho NVARCHAR(128),
@@ -132,6 +361,7 @@ BEGIN
     END CATCH
 END
 GO
+
 
 -- Xoá (chặn nếu đã phát sinh giao dịch tồn/nhập/xuất)
 CREATE OR ALTER PROCEDURE sp_Kho_Delete
@@ -183,11 +413,6 @@ CREATE TABLE NhomHang(
   UpdatedAt DATETIME2 NULL
 );
 GO
----sau này không cần đưa vào đồ án
-ALTER TABLE NhomHang
-ADD CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-    UpdatedAt DATETIME2 NULL;
-	---sau này không cần đưa vào đồ án
 
 
 	-- Function kiểm tra tồn tại mã nhóm
@@ -798,7 +1023,9 @@ BEGIN
     END CATCH
 END
 GO
-
+DROP PROCEDURE IF EXISTS sp_PhieuNhap_Update;
+DROP PROCEDURE IF EXISTS sp_PhieuXuat_Update;
+GO
 CREATE OR ALTER PROCEDURE sp_PhieuNhap_Update
     @PNId INT,
     @NgayNhap DATE,
@@ -836,6 +1063,30 @@ BEGIN
         THROW;
     END CATCH
 END
+GO
+--View phiếu nhập + chi tiết
+CREATE OR ALTER VIEW v_PhieuNhapChiTiet
+AS
+SELECT 
+    pn.PNId,
+    pn.MaPN,
+    pn.NgayNhap,
+    k.TenKho,
+    ncc.TenNCC,
+    pn.TongChi,
+    pn.GhiChu,
+    pn.CreatedAt,
+    ct.PNCTId,
+    ct.HangId,
+    h.TenHang,
+    ct.SoLuong,
+    ct.DonGia,
+    ct.ThanhTien
+FROM PhieuNhap pn
+JOIN Kho k ON pn.KhoId = k.KhoId
+JOIN NhaCungCap ncc ON pn.NCCId = ncc.NCCId
+JOIN PhieuNhapCT ct ON pn.PNId = ct.PNId
+JOIN HangHoa h ON ct.HangId = h.HangId;
 GO
 
 CREATE OR ALTER PROCEDURE sp_PhieuNhap_Delete
@@ -1018,6 +1269,29 @@ BEGIN
         THROW;
     END CATCH
 END
+GO
+CREATE OR ALTER VIEW v_PhieuXuatChiTiet
+AS
+SELECT 
+    px.PXId,
+    px.MaPX,
+    px.NgayXuat,
+    k.TenKho,
+    nv.TenNV,
+    px.TongThu,
+    px.GhiChu,
+    px.CreatedAt,
+    ct.PXCTId,
+    ct.HangId,
+    h.TenHang,
+    ct.SoLuong,
+    ct.DonGia,
+    ct.ThanhTien
+FROM PhieuXuat px
+JOIN Kho k ON px.KhoId = k.KhoId
+LEFT JOIN NhanVienLayHang nv ON px.NVLayHangId = nv.NVId
+JOIN PhieuXuatCT ct ON px.PXId = ct.PXId
+JOIN HangHoa h ON ct.HangId = h.HangId;
 GO
 
 CREATE OR ALTER PROCEDURE sp_PhieuXuat_Delete

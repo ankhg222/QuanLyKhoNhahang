@@ -50,3 +50,4 @@ E:\SQL_WEB\QuanlyKhoHang\QuanLyKhoNhahang\QuanLyKhohang\QuanLyKhohang\obj\Debug\
 E:\SQL_WEB\QuanlyKhoHang\QuanLyKhoNhahang\QuanLyKhohang\QuanLyKhohang\obj\Debug\QuanLyKhohang.csproj.CoreCompileInputs.cache
 E:\SQL_WEB\QuanlyKhoHang\QuanLyKhoNhahang\QuanLyKhohang\QuanLyKhohang\obj\Debug\QuanLyKhohang.exe
 E:\SQL_WEB\QuanlyKhoHang\QuanLyKhoNhahang\QuanLyKhohang\QuanLyKhohang\obj\Debug\QuanLyKhohang.pdb
+E:\SQL_WEB\QuanlyKhoHang\QuanLyKhohang\QuanLyKhohang\obj\Debug\QuanLyKhohang.frmTaoTaiKhoan.resources
