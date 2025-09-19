@@ -47,7 +47,7 @@
             this.label1.AutoSize = true;
             this.label1.Location = new System.Drawing.Point(27, 58);
             this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(110, 17);
+            this.label1.Size = new System.Drawing.Size(138, 21);
             this.label1.TabIndex = 0;
             this.label1.Text = "Nhập Tài Khoản ";
             // 
@@ -55,14 +55,14 @@
             // 
             this.txtUser.Location = new System.Drawing.Point(153, 50);
             this.txtUser.Name = "txtUser";
-            this.txtUser.Size = new System.Drawing.Size(137, 25);
+            this.txtUser.Size = new System.Drawing.Size(137, 29);
             this.txtUser.TabIndex = 1;
             // 
             // txtPass
             // 
             this.txtPass.Location = new System.Drawing.Point(153, 108);
             this.txtPass.Name = "txtPass";
-            this.txtPass.Size = new System.Drawing.Size(137, 25);
+            this.txtPass.Size = new System.Drawing.Size(137, 29);
             this.txtPass.TabIndex = 3;
             // 
             // label2
@@ -70,7 +70,7 @@
             this.label2.AutoSize = true;
             this.label2.Location = new System.Drawing.Point(27, 116);
             this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(108, 17);
+            this.label2.Size = new System.Drawing.Size(133, 21);
             this.label2.TabIndex = 2;
             this.label2.Text = "Nhập Mật Khẩu ";
             // 
@@ -78,7 +78,7 @@
             // 
             this.txtFullName.Location = new System.Drawing.Point(460, 50);
             this.txtFullName.Name = "txtFullName";
-            this.txtFullName.Size = new System.Drawing.Size(150, 25);
+            this.txtFullName.Size = new System.Drawing.Size(150, 29);
             this.txtFullName.TabIndex = 5;
             // 
             // label3
@@ -86,7 +86,7 @@
             this.label3.AutoSize = true;
             this.label3.Location = new System.Drawing.Point(347, 58);
             this.label3.Name = "label3";
-            this.label3.Size = new System.Drawing.Size(89, 17);
+            this.label3.Size = new System.Drawing.Size(112, 21);
             this.label3.TabIndex = 4;
             this.label3.Text = "Nhập Họ Tên";
             // 
@@ -95,7 +95,7 @@
             this.cboRole.FormattingEnabled = true;
             this.cboRole.Location = new System.Drawing.Point(460, 108);
             this.cboRole.Name = "cboRole";
-            this.cboRole.Size = new System.Drawing.Size(150, 25);
+            this.cboRole.Size = new System.Drawing.Size(150, 29);
             this.cboRole.TabIndex = 6;
             // 
             // label4
@@ -103,28 +103,34 @@
             this.label4.AutoSize = true;
             this.label4.Location = new System.Drawing.Point(347, 116);
             this.label4.Name = "label4";
-            this.label4.Size = new System.Drawing.Size(82, 17);
+            this.label4.Size = new System.Drawing.Size(105, 21);
             this.label4.TabIndex = 7;
             this.label4.Text = "Chọn Quyền";
             // 
             // btnTao
             // 
-            this.btnTao.Location = new System.Drawing.Point(341, 375);
+            this.btnTao.BackColor = System.Drawing.Color.Lime;
+            this.btnTao.Font = new System.Drawing.Font("Times New Roman", 10.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnTao.ForeColor = System.Drawing.Color.White;
+            this.btnTao.Location = new System.Drawing.Point(153, 375);
             this.btnTao.Name = "btnTao";
-            this.btnTao.Size = new System.Drawing.Size(88, 32);
+            this.btnTao.Size = new System.Drawing.Size(105, 38);
             this.btnTao.TabIndex = 8;
             this.btnTao.Text = "Tạo \r\n";
-            this.btnTao.UseVisualStyleBackColor = true;
+            this.btnTao.UseVisualStyleBackColor = false;
             this.btnTao.Click += new System.EventHandler(this.btnTao_Click);
             // 
             // btnXoa
             // 
-            this.btnXoa.Location = new System.Drawing.Point(202, 375);
+            this.btnXoa.BackColor = System.Drawing.Color.Red;
+            this.btnXoa.Font = new System.Drawing.Font("Times New Roman", 10.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnXoa.ForeColor = System.Drawing.Color.White;
+            this.btnXoa.Location = new System.Drawing.Point(351, 375);
             this.btnXoa.Name = "btnXoa";
-            this.btnXoa.Size = new System.Drawing.Size(88, 32);
+            this.btnXoa.Size = new System.Drawing.Size(101, 38);
             this.btnXoa.TabIndex = 10;
             this.btnXoa.Text = "Xóa";
-            this.btnXoa.UseVisualStyleBackColor = true;
+            this.btnXoa.UseVisualStyleBackColor = false;
             this.btnXoa.Click += new System.EventHandler(this.btnXoa_Click);
             // 
             // dgvUsers
@@ -132,12 +138,13 @@
             this.dgvUsers.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             this.dgvUsers.Location = new System.Drawing.Point(30, 139);
             this.dgvUsers.Name = "dgvUsers";
+            this.dgvUsers.RowHeadersWidth = 51;
             this.dgvUsers.Size = new System.Drawing.Size(587, 230);
             this.dgvUsers.TabIndex = 12;
             // 
             // frmTaoTaiKhoan
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 17F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(10F, 21F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(629, 419);
             this.Controls.Add(this.dgvUsers);

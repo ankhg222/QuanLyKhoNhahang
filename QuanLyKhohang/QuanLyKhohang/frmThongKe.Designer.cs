@@ -113,12 +113,15 @@
             // 
             // btnXem
             // 
-            this.btnXem.Location = new System.Drawing.Point(606, 56);
+            this.btnXem.BackColor = System.Drawing.Color.Lime;
+            this.btnXem.Font = new System.Drawing.Font("Times New Roman", 10.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnXem.ForeColor = System.Drawing.Color.White;
+            this.btnXem.Location = new System.Drawing.Point(606, 48);
             this.btnXem.Name = "btnXem";
-            this.btnXem.Size = new System.Drawing.Size(117, 33);
+            this.btnXem.Size = new System.Drawing.Size(129, 37);
             this.btnXem.TabIndex = 7;
             this.btnXem.Text = "Xem";
-            this.btnXem.UseVisualStyleBackColor = true;
+            this.btnXem.UseVisualStyleBackColor = false;
             this.btnXem.Click += new System.EventHandler(this.btnXem_Click_1);
             // 
             // tabControl1
@@ -204,7 +207,7 @@
             this.TonKho.Location = new System.Drawing.Point(4, 29);
             this.TonKho.Name = "TonKho";
             this.TonKho.Padding = new System.Windows.Forms.Padding(3);
-            this.TonKho.Size = new System.Drawing.Size(962, 482);
+            this.TonKho.Size = new System.Drawing.Size(962, 478);
             this.TonKho.TabIndex = 1;
             this.TonKho.Text = "Tồn Kho";
             this.TonKho.UseVisualStyleBackColor = true;
@@ -220,7 +223,7 @@
             this.dgvTonKho.Name = "dgvTonKho";
             this.dgvTonKho.RowHeadersWidth = 51;
             this.dgvTonKho.RowTemplate.Height = 24;
-            this.dgvTonKho.Size = new System.Drawing.Size(956, 476);
+            this.dgvTonKho.Size = new System.Drawing.Size(956, 472);
             this.dgvTonKho.TabIndex = 0;
             // 
             // Top
@@ -229,7 +232,7 @@
             this.Top.Location = new System.Drawing.Point(4, 29);
             this.Top.Name = "Top";
             this.Top.Padding = new System.Windows.Forms.Padding(3);
-            this.Top.Size = new System.Drawing.Size(962, 482);
+            this.Top.Size = new System.Drawing.Size(962, 478);
             this.Top.TabIndex = 2;
             this.Top.Text = "Top";
             this.Top.UseVisualStyleBackColor = true;
@@ -245,7 +248,7 @@
             this.dgvTop.Name = "dgvTop";
             this.dgvTop.RowHeadersWidth = 51;
             this.dgvTop.RowTemplate.Height = 24;
-            this.dgvTop.Size = new System.Drawing.Size(956, 476);
+            this.dgvTop.Size = new System.Drawing.Size(956, 472);
             this.dgvTop.TabIndex = 1;
             // 
             // frmThongKe

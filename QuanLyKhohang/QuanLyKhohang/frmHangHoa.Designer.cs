@@ -61,12 +61,13 @@
             this.txtTim.Location = new System.Drawing.Point(681, 23);
             this.txtTim.Multiline = true;
             this.txtTim.Name = "txtTim";
-            this.txtTim.Size = new System.Drawing.Size(129, 44);
+            this.txtTim.Size = new System.Drawing.Size(129, 41);
             this.txtTim.TabIndex = 5;
+            this.txtTim.TextChanged += new System.EventHandler(this.txtTim_TextChanged);
             // 
             // btnTim
             // 
-            this.btnTim.Location = new System.Drawing.Point(502, 24);
+            this.btnTim.Location = new System.Drawing.Point(503, 21);
             this.btnTim.Margin = new System.Windows.Forms.Padding(4);
             this.btnTim.Name = "btnTim";
             this.btnTim.Size = new System.Drawing.Size(131, 43);
@@ -89,10 +90,10 @@
             // 
             // btnLamMoi
             // 
-            this.btnLamMoi.Location = new System.Drawing.Point(842, 23);
+            this.btnLamMoi.Location = new System.Drawing.Point(842, 21);
             this.btnLamMoi.Margin = new System.Windows.Forms.Padding(4);
             this.btnLamMoi.Name = "btnLamMoi";
-            this.btnLamMoi.Size = new System.Drawing.Size(109, 44);
+            this.btnLamMoi.Size = new System.Drawing.Size(119, 43);
             this.btnLamMoi.TabIndex = 3;
             this.btnLamMoi.Text = "Làm Mới";
             this.btnLamMoi.UseVisualStyleBackColor = true;

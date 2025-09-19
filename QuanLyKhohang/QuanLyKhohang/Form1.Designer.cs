@@ -134,7 +134,7 @@
             this.btnThoat.Font = new System.Drawing.Font("Times New Roman", 10.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btnThoat.Location = new System.Drawing.Point(78, 536);
             this.btnThoat.Name = "btnThoat";
-            this.btnThoat.Size = new System.Drawing.Size(115, 43);
+            this.btnThoat.Size = new System.Drawing.Size(127, 43);
             this.btnThoat.TabIndex = 30;
             this.btnThoat.Text = "Thoát";
             this.btnThoat.UseVisualStyleBackColor = false;
@@ -144,11 +144,11 @@
             // 
             this.button1.BackColor = System.Drawing.Color.Lime;
             this.button1.Font = new System.Drawing.Font("Times New Roman", 10.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.button1.Location = new System.Drawing.Point(212, 536);
+            this.button1.Location = new System.Drawing.Point(245, 536);
             this.button1.Name = "button1";
-            this.button1.Size = new System.Drawing.Size(178, 43);
+            this.button1.Size = new System.Drawing.Size(145, 43);
             this.button1.TabIndex = 31;
-            this.button1.Text = "Dang Ky Tai Khoan\r\n";
+            this.button1.Text = "Đăng Ký";
             this.button1.UseVisualStyleBackColor = false;
             this.button1.Click += new System.EventHandler(this.button1_Click);
             // 

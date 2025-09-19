@@ -124,5 +124,10 @@ namespace QuanLyKhohang
                 }
             }
         }
+
+        private void txtTim_TextChanged(object sender, EventArgs e)
+        {
+
+        }
     }
 }
