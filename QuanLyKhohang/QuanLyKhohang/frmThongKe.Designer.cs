@@ -150,6 +150,7 @@
             this.TongHop.TabIndex = 0;
             this.TongHop.Text = "Tổng Hợp";
             this.TongHop.UseVisualStyleBackColor = true;
+            this.TongHop.Click += new System.EventHandler(this.TongHop_Click);
             // 
             // lblSoPX
             // 

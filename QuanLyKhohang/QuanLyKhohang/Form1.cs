@@ -36,7 +36,6 @@ namespace QuanLyKhohang
 
             // Chuỗi kết nối bằng login SQL Server
             string connStr = $"Server=.;Database=QuanLyKhoNhaHang;User Id={username};Password={password};TrustServerCertificate=True;";
-
             try
             {
                 using (SqlConnection conn = new SqlConnection(connStr))

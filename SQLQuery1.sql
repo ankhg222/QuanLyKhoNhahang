@@ -1,4 +1,8 @@
-﻿USE QuanLyKhoNhaHang;
+﻿-- Tạo mới
+CREATE DATABASE QuanLyKhoNhaHang;
+GO
+
+USE QuanLyKhoNhaHang;
 GO
 
 -- 1. Bảng người dùng
@@ -10,10 +14,14 @@ CREATE TABLE Users (
     Role INT NOT NULL,                -- 1 = Quản lý kho, 2 = User thường
     IsActive BIT NOT NULL DEFAULT 1
 );
-USE QuanLyKhoNhaHang;
 GO
+
+-- ========================================
+-- 👤 THỦ TỤC QUẢN LÝ NGƯỜI DÙNG
+-- ========================================
+
 -- Bỏ EXECUTE AS OWNER để thủ tục chạy với quyền của người gọi (sa)
-ALTER PROCEDURE dbo.sp_TaoTaiKhoan
+CREATE OR ALTER PROCEDURE dbo.sp_TaoTaiKhoan
     @Username NVARCHAR(50),
     @Password NVARCHAR(50),
     @FullName NVARCHAR(100),
@@ -65,7 +73,7 @@ END
 GO
 
 -- Thủ tục xóa cũng có DROP LOGIN (server-level), nên bỏ EXECUTE AS OWNER luôn
-ALTER PROCEDURE dbo.sp_User_Delete
+CREATE OR ALTER PROCEDURE dbo.sp_User_Delete
     @UserId INT
 AS
 BEGIN
@@ -113,58 +121,9 @@ BEGIN
 END
 GO
 
-
-
-
-CREATE OR ALTER PROCEDURE sp_User_Delete
-    @UserId INT
-AS
-BEGIN
-    SET NOCOUNT ON;
-    SET XACT_ABORT ON;
-
-    BEGIN TRY
-        BEGIN TRAN;
-
-        DECLARE @Username NVARCHAR(50);
-        SELECT @Username=Username FROM dbo.Users WHERE UserId=@UserId;
-
-        IF @Username IS NULL
-        BEGIN
-            RAISERROR(N'Không tìm thấy tài khoản cần xóa!',16,1);
-            ROLLBACK;
-            RETURN;
-        END
-
-        -- 1. Xóa trong bảng
-        DELETE dbo.Users WHERE UserId=@UserId;
-
-        -- 2. Xóa USER trong DB
-        DECLARE @sql NVARCHAR(MAX);
-        IF EXISTS (SELECT 1 FROM sys.database_principals WHERE name=@Username)
-        BEGIN
-            SET @sql = N'DROP USER [' + @Username + N'];';
-            EXEC(@sql);
-        END
-
-        -- 3. Xóa LOGIN trên server
-        IF EXISTS (SELECT 1 FROM sys.server_principals WHERE name=@Username)
-        BEGIN
-            SET @sql = N'DROP LOGIN [' + @Username + N'];';
-            EXEC(@sql);
-        END
-
-        COMMIT;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK;
-        THROW;
-    END CATCH
-END
-GO
-
-USE QuanLyKhoNhaHang;
-GO
+-- ========================================
+-- 🔐 HỆ THỐNG PHÂN QUYỀN VÀ BẢO MẬT
+-- ========================================
 
 -- Tạo role nếu chưa có
 IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = N'role_QuanLyKho')
@@ -248,6 +207,11 @@ WHERE t.is_ms_shipped = 0;
 EXEC(@sql);
 GO
 
+
+USE QuanLyKhoNhaHang;
+GO
+ALTER ROLE db_owner ADD MEMBER role_QuanLyKho;
+
 /* 3) Thu hồi quyền EXEC tất cả procedure, rồi chỉ cấp lại cho các proc xem/tìm kiếm/báo cáo */
 -- REVOKE EXECUTE tất cả proc
 DECLARE @revoke nvarchar(MAX) = N'';
@@ -259,8 +223,11 @@ WHERE p.is_ms_shipped = 0;
 EXEC(@revoke);
 GO
 
+
+
 -- GRANT EXECUTE cho các proc chỉ đọc (xem/tìm kiếm/báo cáo/đăng nhập)
 GRANT EXECUTE ON OBJECT::dbo.sp_LoginSimple            TO role_User;
+GRANT EXECUTE ON OBJECT::dbo.sp_User_List              TO role_User;  -- xem danh sách user
 GRANT EXECUTE ON OBJECT::dbo.sp_Kho_List               TO role_User;
 GRANT EXECUTE ON OBJECT::dbo.sp_NhomHang_Search        TO role_User;
 GRANT EXECUTE ON OBJECT::dbo.sp_NCC_Search             TO role_User;
@@ -273,68 +240,99 @@ GRANT EXECUTE ON OBJECT::dbo.sp_BCTongHopNhapXuat      TO role_User;
 GRANT EXECUTE ON OBJECT::dbo.sp_BCTopXuat              TO role_User;
 GO
 
+
+
 /* 4) Đảm bảo CẤM chạy các proc ghi/chỉnh sửa hệ thống người dùng */
+-- Quản lý người dùng
 DENY  EXECUTE ON OBJECT::dbo.sp_TaoTaiKhoan            TO role_User;
-DENY  EXECUTE ON OBJECT::dbo.sp_User_Update            TO role_User;
 DENY  EXECUTE ON OBJECT::dbo.sp_User_Delete            TO role_User;
+
+-- Quản lý kho
 DENY  EXECUTE ON OBJECT::dbo.sp_Kho_Insert             TO role_User;
 DENY  EXECUTE ON OBJECT::dbo.sp_Kho_Update             TO role_User;
 DENY  EXECUTE ON OBJECT::dbo.sp_Kho_Delete             TO role_User;
+
+-- Quản lý nhóm hàng
 DENY  EXECUTE ON OBJECT::dbo.sp_NhomHang_Insert        TO role_User;
 DENY  EXECUTE ON OBJECT::dbo.sp_NhomHang_Update        TO role_User;
 DENY  EXECUTE ON OBJECT::dbo.sp_NhomHang_Delete        TO role_User;
+
+-- Quản lý nhà cung cấp
 DENY  EXECUTE ON OBJECT::dbo.sp_NCC_Insert             TO role_User;
 DENY  EXECUTE ON OBJECT::dbo.sp_NCC_Update             TO role_User;
 DENY  EXECUTE ON OBJECT::dbo.sp_NCC_Delete             TO role_User;
+
+-- Quản lý hàng hóa
 DENY  EXECUTE ON OBJECT::dbo.sp_HangHoa_Insert         TO role_User;
 DENY  EXECUTE ON OBJECT::dbo.sp_HangHoa_Update         TO role_User;
 DENY  EXECUTE ON OBJECT::dbo.sp_HangHoa_Delete         TO role_User;
+
+-- Quản lý phiếu nhập
 DENY  EXECUTE ON OBJECT::dbo.sp_PhieuNhap_Insert       TO role_User;
-DENY  EXECUTE ON OBJECT::dbo.sp_PhieuNhap_Update       TO role_User;
 DENY  EXECUTE ON OBJECT::dbo.sp_PhieuNhap_Delete       TO role_User;
+
+-- Quản lý phiếu xuất
 DENY  EXECUTE ON OBJECT::dbo.sp_PhieuXuat_Insert       TO role_User;
-DENY  EXECUTE ON OBJECT::dbo.sp_PhieuXuat_Update       TO role_User;
 DENY  EXECUTE ON OBJECT::dbo.sp_PhieuXuat_Delete       TO role_User;
+
+-- Quản lý nhân viên lấy hàng
+DENY  EXECUTE ON OBJECT::dbo.sp_ThemNhanVien TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_SuaNhanVien TO role_User;
+DENY  EXECUTE ON OBJECT::dbo.sp_XoaNhanVien TO role_User;
 GO
+
+-- ========================================
+-- 📋 KIỂM TRA VÀ XÁC MINH PHÂN QUYỀN
+-- ========================================
 
 -- Kiểm tra admin thuộc role nào
 EXEC sp_helprolemember 'role_QuanLyKho';
 EXEC sp_helprolemember 'role_User';
 
+-- Kiểm tra quyền trên các bảng chính
+SELECT 
+    dp.name AS [Role],
+    t.name  AS [Table],
+    p.permission_name AS [Permission],
+    p.state_desc AS [State]
+FROM sys.database_permissions p
+JOIN sys.tables t 
+    ON p.major_id = t.object_id
+JOIN sys.database_principals dp
+    ON p.grantee_principal_id = dp.principal_id
+WHERE dp.name IN (N'role_QuanLyKho', N'role_User')
+ORDER BY dp.name, t.name, p.permission_name;
+
+-- Kiểm tra quyền EXECUTE trên các thủ tục
+SELECT 
+    dp.name AS [Role],
+    pr.name AS [Procedure],
+    p.permission_name AS [Permission],
+    p.state_desc AS [State]
+FROM sys.database_permissions p
+JOIN sys.procedures pr 
+    ON p.major_id = pr.object_id
+JOIN sys.database_principals dp
+    ON p.grantee_principal_id = dp.principal_id
+WHERE dp.name IN (N'role_QuanLyKho', N'role_User')
+  AND p.permission_name = 'EXECUTE'
+ORDER BY dp.name, pr.name;
+
+-- Kiểm tra role_User có bị CẤM quyền ghi không
+SELECT 
+    'role_User DENIED permissions' AS [Check],
+    COUNT(*) AS [Count]
+FROM sys.database_permissions p
+JOIN sys.database_principals dp
+    ON p.grantee_principal_id = dp.principal_id
+WHERE dp.name = N'role_User'
+  AND p.state_desc = 'DENY'
+  AND p.permission_name IN ('INSERT', 'UPDATE', 'DELETE', 'EXECUTE');
+
  
-USE QuanLyKhoNhaHang;
-GO
-
-IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'role_QuanLyKho')
-    CREATE ROLE role_QuanLyKho;
-IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'role_User')
-    CREATE ROLE role_User;
-
-
-
-
--- Quyền toàn bộ CRUD trên bảng
-GRANT SELECT, INSERT, UPDATE, DELETE ON Kho             TO role_QuanLyKho;
-GRANT SELECT, INSERT, UPDATE, DELETE ON NhomHang        TO role_QuanLyKho;
-GRANT SELECT, INSERT, UPDATE, DELETE ON NhaCungCap      TO role_QuanLyKho;
-GRANT SELECT, INSERT, UPDATE, DELETE ON HangHoa         TO role_QuanLyKho;
-GRANT SELECT, INSERT, UPDATE, DELETE ON NhanVienLayHang TO role_QuanLyKho;
-GRANT SELECT, INSERT, UPDATE, DELETE ON TonKho          TO role_QuanLyKho;
-GRANT SELECT, INSERT, UPDATE, DELETE ON PhieuNhap       TO role_QuanLyKho;
-GRANT SELECT, INSERT, UPDATE, DELETE ON PhieuNhapCT     TO role_QuanLyKho;
-GRANT SELECT, INSERT, UPDATE, DELETE ON PhieuXuat       TO role_QuanLyKho;
-GRANT SELECT, INSERT, UPDATE, DELETE ON PhieuXuatCT     TO role_QuanLyKho;
-GRANT SELECT, INSERT, UPDATE, DELETE ON Users           TO role_QuanLyKho;
-GRANT EXECUTE ON OBJECT::sp_TaoTaiKhoan TO role_QuanLyKho;
-GRANT EXECUTE ON OBJECT::sp_User_Update TO role_QuanLyKho;
-GRANT EXECUTE ON OBJECT::sp_User_Delete TO role_QuanLyKho;
-
-
--- Quyền EXEC tất cả thủ tục trong DB
-GRANT EXECUTE TO role_QuanLyKho;
-
-
-
+-- ========================================
+-- 🔐 THỦ TỤC ĐĂNG NHẬP VÀ XÁC THỰC
+-- ========================================
 
 -- Thủ tục đăng nhập
 CREATE OR ALTER PROCEDURE sp_LoginSimple
@@ -419,7 +417,7 @@ GO
 
 
 -- Sửa
-CREATE PROCEDURE sp_Kho_Update
+CREATE OR ALTER PROCEDURE sp_Kho_Update
   @KhoId INT,
   @MaKho NVARCHAR(32),
   @TenKho NVARCHAR(128),
@@ -455,6 +453,10 @@ GO
 
 
 -- Xoá (chặn nếu đã phát sinh giao dịch tồn/nhập/xuất)
+USE QuanLyKhoNhaHang;
+GO
+-- nếu chạy khong được cứ drop 
+
 CREATE OR ALTER PROCEDURE sp_Kho_Delete
   @KhoId INT
 AS
@@ -494,7 +496,7 @@ BEGIN
 END
 GO
 
-
+-- 3 nhóm hàng 
 CREATE TABLE NhomHang(
   NhomId INT IDENTITY PRIMARY KEY,
   MaNhom NVARCHAR(32) UNIQUE NOT NULL,
@@ -516,14 +518,13 @@ END;
 GO
 
 -- Trigger cập nhật UpdatedAt khi sửa
-CREATE OR ALTER TRIGGER trg_NhomHang_Update
+CREATE OR ALTER TRIGGER trg_NhomHang_UpdatedAt
 ON NhomHang
 AFTER UPDATE
 AS
 BEGIN
     SET NOCOUNT ON;
-    UPDATE NhomHang
-    SET UpdatedAt = SYSUTCDATETIME()
+    UPDATE nh SET UpdatedAt = SYSUTCDATETIME()
     FROM NhomHang nh
     INNER JOIN inserted i ON nh.NhomId = i.NhomId;
 END;
@@ -611,6 +612,7 @@ BEGIN
 END
 GO
 -- 4. Nhà cung cấp
+-- 4. Nhà cung cấp
 CREATE TABLE NhaCungCap(
   NCCId INT IDENTITY PRIMARY KEY,
   MaNCC NVARCHAR(32) UNIQUE NOT NULL,
@@ -618,11 +620,13 @@ CREATE TABLE NhaCungCap(
   NguoiLienHe NVARCHAR(128) NULL,
   DiaChi NVARCHAR(256) NULL,
   DienThoai NVARCHAR(32) NULL,
-  Email NVARCHAR(128) NULL
+  Email NVARCHAR(128) NULL,
+  CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+  UpdatedAt DATETIME2 NULL
 );
-ALTER TABLE NhaCungCap
-ADD CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-    UpdatedAt DATETIME2 NULL; 
+GO
+
+
 
 
 CREATE OR ALTER TRIGGER trg_NCC_Update
@@ -636,6 +640,8 @@ BEGIN
     FROM NhaCungCap n
     JOIN inserted i ON n.NCCId = i.NCCId;
 END;
+
+
 -- Thêm
 CREATE OR ALTER PROCEDURE sp_NCC_Insert
     @MaNCC NVARCHAR(32),
@@ -767,11 +773,11 @@ CREATE TABLE HangHoa(
   TenHang NVARCHAR(256) NOT NULL,
   NCCId INT NULL FOREIGN KEY REFERENCES NhaCungCap(NCCId),
   DonGiaNhap DECIMAL(18,2) NOT NULL DEFAULT 0,  
-  DonGiaXuat DECIMAL(18,2) NOT NULL DEFAULT 0
+  DonGiaXuat DECIMAL(18,2) NOT NULL DEFAULT 0,
+  CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+  UpdatedAt DATETIME2 NULL
 );
-ALTER TABLE HangHoa
-ADD CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-    UpdatedAt DATETIME2 NULL;
+GO
 
 -- Thêm hàng hóa
 CREATE OR ALTER PROCEDURE sp_HangHoa_Insert
@@ -906,7 +912,13 @@ CREATE TABLE NhanVienLayHang(
   TinhTrang NVARCHAR(32) CHECK (TinhTrang IN(N'Đang làm', N'Nghỉ')) NOT NULL DEFAULT N'Đang làm',
   SoDienThoai NVARCHAR(32) NULL
 );
+ALTER TABLE NhanVienLayHang
+ADD CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    UpdatedAt DATETIME2 NULL;
+GO
 -- 2. Trigger: tự động cập nhật UpdatedAt khi UPDATE
+
+
 CREATE OR ALTER TRIGGER trg_NhanVien_Update
 ON NhanVienLayHang
 AFTER UPDATE
@@ -1056,9 +1068,6 @@ CREATE TABLE PhieuNhapCT(
 
 -- Bảng tạm để truyền chi tiết phiếu nhập từ WinForms
 -- 1. Xóa các procedure có tham chiếu tới PNCT_Type
-DROP PROCEDURE IF EXISTS sp_PhieuNhap_Insert;
-DROP PROCEDURE IF EXISTS sp_PhieuNhap_Update;
-GO
 
 -- 2. Xóa type
 IF TYPE_ID(N'dbo.PNCT_Type') IS NOT NULL
@@ -1114,47 +1123,7 @@ BEGIN
     END CATCH
 END
 GO
-DROP PROCEDURE IF EXISTS sp_PhieuNhap_Update;
-DROP PROCEDURE IF EXISTS sp_PhieuXuat_Update;
-GO
-CREATE OR ALTER PROCEDURE sp_PhieuNhap_Update
-    @PNId INT,
-    @NgayNhap DATE,
-    @KhoId INT,
-    @NCCId INT,
-    @GhiChu NVARCHAR(512),
-    @ChiTiet dbo.PNCT_Type READONLY
-AS
-BEGIN
-    SET NOCOUNT ON;
-    SET XACT_ABORT ON;
-    BEGIN TRY
-        BEGIN TRAN;
 
-        UPDATE PhieuNhap
-        SET NgayNhap=@NgayNhap, KhoId=@KhoId, NCCId=@NCCId, GhiChu=@GhiChu
-        WHERE PNId=@PNId;
-        -- Xóa chi tiết cũ
-        DELETE FROM PhieuNhapCT WHERE PNId=@PNId;
-
-        -- Thêm chi tiết mới
-        INSERT INTO PhieuNhapCT(PNId, HangId, SoLuong, DonGia)
-		SELECT @PNId, c.HangId, c.SoLuong, h.DonGiaNhap
-		FROM @ChiTiet c
-		JOIN HangHoa h ON c.HangId = h.HangId;
-
-        -- Cập nhật tổng chi
-        UPDATE PhieuNhap
-        SET TongChi = (SELECT SUM(SoLuong*DonGia) FROM PhieuNhapCT WHERE PNId=@PNId)
-        WHERE PNId=@PNId;
-        COMMIT;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT>0 ROLLBACK;
-        THROW;
-    END CATCH
-END
-GO
 --View phiếu nhập + chi tiết
 CREATE OR ALTER VIEW v_PhieuNhapChiTiet
 AS
@@ -1180,6 +1149,7 @@ JOIN PhieuNhapCT ct ON pn.PNId = ct.PNId
 JOIN HangHoa h ON ct.HangId = h.HangId;
 GO
 
+-- *** FIXED: Sửa thủ tục xóa phiếu nhập để cập nhật tồn kho đúng cách ***
 CREATE OR ALTER PROCEDURE sp_PhieuNhap_Delete
     @PNId INT
 AS
@@ -1192,6 +1162,11 @@ BEGIN
         DECLARE @KhoId INT;
         SELECT @KhoId=KhoId FROM PhieuNhap WHERE PNId=@PNId;
 
+        -- QUAN TRỌNG: Xóa chi tiết TRƯỚC khi xóa phiếu nhập
+        -- Trigger trg_PhieuNhapCT_Delete sẽ tự động cập nhật tồn kho
+        DELETE FROM PhieuNhapCT WHERE PNId=@PNId;
+        
+        -- Xóa phiếu nhập
         DELETE FROM PhieuNhap WHERE PNId=@PNId;
 
         COMMIT;
@@ -1202,6 +1177,8 @@ BEGIN
     END CATCH
 END
 GO
+
+-- *** REMOVED: Thủ tục cập nhật phiếu nhập không cần thiết cho đồ án ***
 
 CREATE OR ALTER PROCEDURE sp_PhieuNhap_List
     @Keyword NVARCHAR(128)=NULL
@@ -1259,12 +1236,16 @@ BEGIN
     WHERE c.PXId = @PXId;
 END
 GO
+
+
 CREATE TYPE dbo.PXCT_Type AS TABLE
 (
     HangId INT NOT NULL,
     SoLuong DECIMAL(18,3) NOT NULL
 );
 GO
+
+
 CREATE OR ALTER PROCEDURE sp_PhieuXuat_Insert
     @MaPX NVARCHAR(32),
     @NgayXuat DATE,
@@ -1288,18 +1269,8 @@ BEGIN
 
         SET @NewPXId = SCOPE_IDENTITY();
 
-        -- KIỂM TRA TỒN KHO
-        IF EXISTS (
-            SELECT 1
-            FROM @ChiTiet c
-            LEFT JOIN TonKho t ON t.KhoId=@KhoId AND t.HangId=c.HangId
-            WHERE t.SoLuong IS NULL OR c.SoLuong > t.SoLuong
-        )
-        BEGIN
-            RAISERROR(N'Số lượng xuất vượt quá số lượng tồn kho',16,1);
-            ROLLBACK;
-            RETURN;
-        END
+        -- *** REMOVED: Loại bỏ kiểm tra tồn kho trùng lặp ***
+        -- Trigger trg_PhieuXuatCT_Insert sẽ kiểm tra tồn kho khi Insert chi tiết
 
         -- Thêm chi tiết: DonGia lấy từ HangHoa
         INSERT INTO PhieuXuatCT(PXId, HangId, SoLuong, DonGia)
@@ -1320,47 +1291,7 @@ BEGIN
 END
 GO
 
-CREATE OR ALTER PROCEDURE sp_PhieuXuat_Update
-    @PXId INT,
-    @NgayXuat DATE,
-    @KhoId INT,
-    @NVLayHangId INT = NULL,
-    @GhiChu NVARCHAR(512) = NULL,
-    @ChiTiet dbo.PXCT_Type READONLY
-AS
-BEGIN
-    SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
-    BEGIN TRY
-        BEGIN TRAN;
-
-        UPDATE PhieuXuat
-        SET NgayXuat=@NgayXuat, KhoId=@KhoId, NVLayHangId=@NVLayHangId, GhiChu=@GhiChu
-        WHERE PXId=@PXId;
-
-        -- Xóa chi tiết cũ
-        DELETE FROM PhieuXuatCT WHERE PXId=@PXId;
-
-        -- Thêm chi tiết mới (lấy DonGia từ HangHoa)
-        INSERT INTO PhieuXuatCT(PXId, HangId, SoLuong, DonGia)
-        SELECT @PXId, c.HangId, c.SoLuong, h.DonGiaXuat
-        FROM @ChiTiet c
-        JOIN HangHoa h ON c.HangId = h.HangId;
-
-        -- Cập nhật tổng thu
-        UPDATE PhieuXuat
-        SET TongThu = (SELECT SUM(SoLuong*DonGia) FROM PhieuXuatCT WHERE PXId=@PXId)
-        WHERE PXId=@PXId;
-
-        COMMIT;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK;
-        THROW;
-    END CATCH
-END
-GO
 CREATE OR ALTER VIEW v_PhieuXuatChiTiet
 AS
 SELECT 
@@ -1395,9 +1326,11 @@ BEGIN
     BEGIN TRY
         BEGIN TRAN;
 
-        -- Xóa phiếu xuất (cascade sẽ tự xóa chi tiết,
-        -- trigger trg_PhieuXuatCT_Delete sẽ cộng lại tồn kho)
-        DELETE FROM PhieuXuat WHERE PXId=@PXId;
+        -- XÓA CHI TIẾT TRƯỚC (trigger sẽ cộng lại tồn kho)
+        DELETE FROM PhieuXuatCT WHERE PXId = @PXId;
+
+        -- Sau đó mới xóa phiếu xuất
+        DELETE FROM PhieuXuat WHERE PXId = @PXId;
 
         COMMIT;
     END TRY
@@ -1407,6 +1340,9 @@ BEGIN
     END CATCH
 END
 GO
+
+
+-- *** REMOVED: Thủ tục cập nhật phiếu xuất không cần thiết cho đồ án ***
 
 CREATE OR ALTER PROCEDURE sp_PhieuXuat_List
     @Keyword NVARCHAR(128) = NULL
@@ -1485,6 +1421,9 @@ BEGIN
   END CATCH
 END
 GO
+
+
+
 Drop PROCEDURE sp_BCTopXuat ;
 /* ====== B. Top bán theo Số lượng ====== */
 CREATE OR ALTER PROCEDURE sp_BCTopXuat
@@ -1528,10 +1467,6 @@ GO
 USE QuanLyKhoNhaHang;
 GO
 
-DROP TRIGGER IF EXISTS trg_PhieuNhapCT_All;
-DROP TRIGGER IF EXISTS trg_PhieuXuatCT_All;
-DROP TRIGGER IF EXISTS trg_PhieuNhapCT_Insert;
-DROP TRIGGER IF EXISTS trg_PhieuXuatCT_Insert;
 
 CREATE OR ALTER TRIGGER trg_PhieuNhapCT_Insert
 ON PhieuNhapCT
@@ -1559,6 +1494,8 @@ BEGIN
     );
 END
 GO
+
+
 
 CREATE OR ALTER TRIGGER trg_PhieuXuatCT_Insert
 ON PhieuXuatCT
@@ -1589,6 +1526,30 @@ BEGIN
     JOIN PhieuXuat px ON px.PXId = i.PXId AND tk.KhoId = px.KhoId;
 END
 GO
+/* Trigger khi DELETE chi tiết nhập */
+CREATE OR ALTER TRIGGER trg_PhieuNhapCT_Delete
+ON PhieuNhapCT
+AFTER DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    -- Giảm tồn kho khi xóa chi tiết nhập
+    UPDATE tk
+    SET tk.SoLuong = tk.SoLuong - d.SoLuong
+    FROM TonKho tk
+    JOIN deleted d ON tk.HangId = d.HangId
+    JOIN PhieuNhap pn ON pn.PNId = d.PNId AND tk.KhoId = pn.KhoId;
+
+    -- Nếu số lượng còn lại = 0 thì xóa luôn bản tồn kho cho gọn
+    DELETE tk
+    FROM TonKho tk
+    JOIN deleted d ON tk.HangId = d.HangId
+    JOIN PhieuNhap pn ON pn.PNId = d.PNId AND tk.KhoId = pn.KhoId
+    WHERE tk.SoLuong <= 0;
+END
+GO
+
 /* Trigger khi DELETE chi tiết xuất */
 CREATE OR ALTER TRIGGER trg_PhieuXuatCT_Delete
 ON PhieuXuatCT
@@ -1597,51 +1558,17 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
+    -- Cộng lại số lượng vào tồn kho khi xóa chi tiết phiếu xuất
     UPDATE tk
     SET tk.SoLuong = tk.SoLuong + d.SoLuong
     FROM TonKho tk
     JOIN deleted d ON tk.HangId = d.HangId
-    JOIN PhieuXuat px ON px.PXId = d.PXId AND tk.KhoId = px.KhoId;
+    JOIN PhieuXuat px ON px.PXId = d.PXId
+    WHERE tk.KhoId = px.KhoId;
 END
 GO
 
-/* Trigger khi UPDATE chi tiết xuất */
-CREATE OR ALTER TRIGGER trg_PhieuXuatCT_Update
-ON PhieuXuatCT
-AFTER UPDATE
-AS
-BEGIN
-    SET NOCOUNT ON;
 
-    -- Trả lại số lượng cũ
-    UPDATE tk
-    SET tk.SoLuong = tk.SoLuong + d.SoLuong
-    FROM TonKho tk
-    JOIN deleted d ON tk.HangId = d.HangId
-    JOIN PhieuXuat px ON px.PXId = d.PXId AND tk.KhoId = px.KhoId;
-
-    -- Giảm theo số lượng mới
-    UPDATE tk
-    SET tk.SoLuong = tk.SoLuong - i.SoLuong
-    FROM TonKho tk
-    JOIN inserted i ON tk.HangId = i.HangId
-    JOIN PhieuXuat px ON px.PXId = i.PXId AND tk.KhoId = px.KhoId;
-
-    -- Chặn xuất vượt tồn kho
-    IF EXISTS (
-        SELECT 1
-        FROM inserted i
-        JOIN PhieuXuat px ON px.PXId = i.PXId
-        JOIN TonKho tk ON tk.KhoId = px.KhoId AND tk.HangId = i.HangId
-        WHERE tk.SoLuong < 0
-    )
-    BEGIN
-        RAISERROR(N'Số lượng xuất vượt quá tồn kho khi UPDATE!',16,1);
-        ROLLBACK TRAN;
-        RETURN;
-    END
-END
-GO
 
 
 /* ====== C. Tồn kho hiện tại (sl) ====== */
@@ -1733,5 +1660,37 @@ VALUES
  (2, N'NV02', N'Trần Thị Thảo', N'Đang làm', N'0902234567'),
  (3, N'NV03', N'Lê Văn Bình', N'Nghỉ', N'0903345678');
 SET IDENTITY_INSERT NhanVienLayHang OFF;
-
 GO
+
+-- Reset tồn kho
+DELETE FROM TonKho;
+GO
+
+-- So sánh số lượng tồn kho giữa bảng TonKho và số lượng tính toán từ PN/PX
+SELECT 
+    tk.KhoId,
+    k.TenKho,
+    tk.HangId,
+    h.TenHang,
+
+    -- Số lượng hiện tại trong TonKho
+    tk.SoLuong AS SoLuong_TonKho,
+
+    -- Số lượng tính toán lại từ tất cả phiếu nhập - phiếu xuất
+    (
+        ISNULL((SELECT SUM(ctn.SoLuong)
+                FROM PhieuNhapCT ctn
+                JOIN PhieuNhap pn ON pn.PNId = ctn.PNId
+                WHERE pn.KhoId = tk.KhoId AND ctn.HangId = tk.HangId), 0)
+        -
+        ISNULL((SELECT SUM(ctx.SoLuong)
+                FROM PhieuXuatCT ctx
+                JOIN PhieuXuat px ON px.PXId = ctx.PXId
+                WHERE px.KhoId = tk.KhoId AND ctx.HangId = tk.HangId), 0)
+    ) AS SoLuong_TinhToan
+
+FROM TonKho tk
+JOIN Kho k ON tk.KhoId = k.KhoId
+JOIN HangHoa h ON tk.HangId = h.HangId
+ORDER BY k.TenKho, h.TenHang;
+
