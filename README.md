@@ -326,8 +326,7 @@ Giải pháp:
 
 - **Dự án**: Hệ thống Quản lý Kho Nhà Hàng
 - **Môn học**: HQTCSDL_CK
-- **Email**: [your-email@example.com]
-- **GitHub**: [repository-link]
+
 
 ## 📄 License
 
@@ -344,3 +343,4 @@ Dự án này được phát triển cho mục đích học tập.
 
 **Cập nhật lần cuối**: Tháng 1/2026
 **Version**: 1.0.0
+
